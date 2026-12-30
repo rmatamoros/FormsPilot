@@ -1,5 +1,6 @@
 package oracleformsplsqlextractor;
 
+import java.io.BufferedOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.file.Files;
@@ -253,7 +254,7 @@ public class XmlExporter {
         if (destino.getParent() != null) {
             Files.createDirectories(destino.getParent());
         }
-        try (OutputStream out = Files.newOutputStream(destino)) {
+        try (OutputStream out = new BufferedOutputStream(Files.newOutputStream(destino))) {
             XMLStreamWriter w = XMLOutputFactory.newInstance().createXMLStreamWriter(out, "UTF-8");
             try {
                 w.writeStartDocument("UTF-8", "1.0");
