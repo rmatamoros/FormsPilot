@@ -1,8 +1,11 @@
+import contextlib
+import io
 import sys
 import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import instalar
@@ -35,6 +38,23 @@ class InstalarTest(unittest.TestCase):
     def test_sin_preguntar_falla_si_falta_algo(self):
         with self.assertRaises(instalar.InstalarError):
             instalar.preguntar("algo", None, lambda r: r, True)
+
+    def test_informa_lineas_completas_sin_vacias(self):
+        lineas = []
+        with contextlib.redirect_stdout(instalar_gui._QueueWriter(lineas.append)):
+            print("\n1/5  JDK")
+            print("  a", "b")
+        self.assertEqual(lineas, ["1/5  JDK", "  a b"])
+
+    def test_en_carpeta_temporal_no_sugiere_rutas_que_se_borran(self):
+        salida = io.StringIO()
+        with tempfile.TemporaryDirectory() as d, \
+                patch.multiple(instalar, buscar_jdk=lambda: Path("jdk"), version_de=lambda j: "javac 1.8.0",
+                               preparar_jar=lambda *a: None, compilar=lambda *a: None,
+                               verificar=lambda *a: None, revisar_programas=lambda: None), \
+                contextlib.redirect_stdout(salida):
+            self.assertEqual(instalar.main(["--si"], Path(d)), 0)
+        self.assertNotIn("formstool.bat", salida.getvalue())
 
     def test_extrae_fuentes_y_rechaza_rutas_fuera_del_destino(self):
         with tempfile.TemporaryDirectory() as d:

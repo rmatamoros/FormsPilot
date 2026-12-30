@@ -24,10 +24,14 @@ JAR_NAME = "OracleFormsPLSQLExtractor.jar"
 class _QueueWriter(io.TextIOBase):
     def __init__(self, informar):
         self.informar = informar
+        self.pendiente = ""
 
     def write(self, texto):
-        if texto:
-            self.informar(texto.rstrip())
+        """Informa líneas completas y no vacías: print() escribe el texto y el salto por separado."""
+        *lineas, self.pendiente = (self.pendiente + texto).split("\n")
+        for linea in lineas:
+            if linea.strip():
+                self.informar(linea.rstrip())
         return len(texto)
 
 
@@ -108,7 +112,8 @@ def instalar_en(jdk, oracle_home, destino, informar):
         shutil.copy2(str(source_root / "lib" / "frmjdapi.jar"), str(destino / "lib" / "frmjdapi.jar"))
         shutil.copy2(str(formstool), str(destino / "formstool.exe"))
         (destino / "FORMS_JAVA.txt").write_text(str(java), encoding="utf-8")
-    informar("Instalación lista. Los fuentes temporales se eliminaron.")
+        (destino / "FORMS_HOME.txt").write_text(str(oracle_home), encoding="utf-8")
+    informar(f"Instalación lista. Use {destino / 'formstool.exe'}, o agregue esa carpeta al PATH.")
 
 
 class InstaladorGrafico:
@@ -160,7 +165,8 @@ class InstaladorGrafico:
             messagebox.showerror("Faltan datos", "Indique las tres carpetas antes de continuar.")
             return
         destino = Path(valores["destino"])
-        archivos_existentes = [destino / nombre for nombre in (JAR_NAME, "formstool.exe", "FORMS_JAVA.txt")]
+        archivos_existentes = [destino / nombre for nombre in (JAR_NAME, "formstool.exe", "FORMS_JAVA.txt",
+                                                             "FORMS_HOME.txt")]
         if any(p.exists() for p in archivos_existentes) and not messagebox.askyesno(
                 "Reemplazar instalación", f"Se reemplazarán los archivos de FormsPilot en:\n{destino}\n¿Continuar?"):
             return
@@ -191,7 +197,8 @@ class InstaladorGrafico:
                     self.progreso.stop()
                     self.boton.state(["!disabled"])
                     if tipo == "ok":
-                        messagebox.showinfo("FormsPilot instalado", f"Instalación completada en:\n{texto}")
+                        messagebox.showinfo("FormsPilot instalado", f"Instalación completada en:\n{texto}\n\n"
+                                            "Ejecute formstool.exe desde una consola.")
                     else:
                         detalle = "\n".join(self.registro[-12:])
                         messagebox.showerror("Error de instalación", f"{texto}\n\n{detalle}")

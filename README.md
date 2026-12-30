@@ -32,12 +32,16 @@ La interfaz solicita las carpetas del JDK, Oracle Home de Forms y destino. El in
 el ZIP de fuentes de esa versión, copia `frmjdapi.jar` desde `<ORACLE_HOME>\jlib\`, compila y
 verifica el programa, e instala `formstool.exe`, el JAR y la biblioteca Oracle. Al terminar elimina
 la copia temporal de los fuentes. No requiere Python instalado. Sí requiere Windows, un JDK
-compatible con Forms y una instalación local de Oracle Forms; la carpeta `bin` de Forms debe
-estar en el `PATH` para cargar `frmjapi`.
+compatible con Forms y una instalación local de Oracle Forms. No hace falta agregar Forms al `PATH`:
+`formstool.exe` usa el JDK y el Oracle Home elegidos, guardados en `FORMS_JAVA.txt` y
+`FORMS_HOME.txt` junto al ejecutable. Si ejecuta el JAR directamente con `java -jar`, la carpeta
+`bin` de Forms sí debe estar en el `PATH`.
 
 Los ejecutables se construyen y adjuntan automáticamente al publicar una versión. Después de
 publicarla, espere a que termine el workflow de Windows para que aparezca `FormsPilotInstaller.exe`
-entre sus assets.
+entre sus assets. Publíquela como versión normal: el workflow no procesa las preliminares
+(*prerelease*). Para ensayar antes, ejecute el workflow a mano desde Actions: prueba, construye y
+deja los ejecutables como artefacto, sin publicarlos.
 
 Desde la carpeta elegida, ejecute comandos con `formstool.exe`, por ejemplo:
 

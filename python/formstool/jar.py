@@ -41,6 +41,18 @@ def java_exe():
     raise JarError(f"No se encontró java: {java} (defina FORMS_JAVA)")
 
 
+def java_env():
+    """Entorno para el jar. El instalador gráfico guarda en FORMS_HOME.txt el Oracle Home elegido;
+    su carpeta bin se antepone al PATH del proceso para cargar frmjapi y encontrar frmcmp."""
+    env = os.environ.copy()
+    configurado = PROJECT_DIR / "FORMS_HOME.txt"
+    if getattr(sys, "frozen", False) and configurado.is_file():
+        home = configurado.read_text(encoding="utf-8").strip()
+        if home:
+            env["PATH"] = os.path.join(home, "bin") + os.pathsep + env.get("PATH", "")
+    return env
+
+
 def jar_path():
     jar = Path(os.environ.get("FORMS_JAR") or DEFAULT_JAR)
     if not jar.is_file():
@@ -56,7 +68,7 @@ def run(args, cwd=None):
     """Ejecuta el jar con los argumentos dados; la salida va directo a la consola.
     Devuelve el código de salida del jar."""
     cmd = _java_cmd() + list(args)
-    return subprocess.call(cmd, cwd=cwd)
+    return subprocess.call(cmd, cwd=cwd, env=java_env())
 
 
 def _modulos(folder):
@@ -82,12 +94,13 @@ def extract_parallel(folders):
     código de salida (0 si todas terminaron bien)."""
     validadas = [_modulos(f) for f in folders]   # valida todo antes de lanzar nada
     cmd = _java_cmd()
+    env = java_env()
     procesos = []
     inicio = time.monotonic()
     for folder, modulos in validadas:
         log = folder.with_name(folder.name + "_extraccion.log")
         fh = open(log, "wb")
-        p = subprocess.Popen(cmd, cwd=str(folder), stdout=fh, stderr=subprocess.STDOUT)
+        p = subprocess.Popen(cmd, cwd=str(folder), stdout=fh, stderr=subprocess.STDOUT, env=env)
         procesos.append((folder, log, fh, p))
         print(f"Extrayendo {folder}: {', '.join(modulos)}  (log: {log.name})", flush=True)
 

@@ -190,6 +190,10 @@ def main(argv, raiz=RAIZ):
     print("\n5/5  Otros programas")
     revisar_programas()
 
+    if raiz != RAIZ:
+        # El instalador gráfico compila en una carpeta temporal: estas indicaciones no le aplican.
+        return 0
+
     java = str(jdk / "bin" / ("java" + EXE))
     if os.name == "nt" and os.environ.get("FORMS_JAVA") != java:
         if confirmar(f"¿Guardar FORMS_JAVA={java} para que formstool use este Java?", auto):
