@@ -19,7 +19,7 @@ eso todo acceso a un módulo pasa por el jar y Python se ocupa del flujo.
 | `OracleFormsPLSQLExtractor` | Punto de entrada. Con argumentos llama a `ProgramUnitTool`; sin ellos, extrae la carpeta actual |
 | `ProgramUnitTool` | Comandos sobre program units, triggers, alertas y propiedades; compilación y guardado |
 | `DeployTool` | Comando `deploy`: arma la orden remota y la ejecuta con WinSCP |
-| `SQLFormatter` | Formato del PL/SQL extraído, con el formateador de SQL Developer |
+| `SQLFormatter` | Normalización canónica del PL/SQL extraído; el formateo avanzado se hace en Python |
 | `XmlExporter` | Exporta el módulo completo a XML; Forms2XML no admite `.pll` |
 | `ChildObjects` | Recorre con los metadatos de JDAPI los objetos hijos que no tienen un tratamiento propio y los exporta |
 | `PropertyReader` | Lee las propiedades de cualquier objeto de JDAPI como texto |
@@ -39,6 +39,8 @@ eso todo acceso a un módulo pasa por el jar y Python se ocupa del flujo.
   de todos los program units, `frmcmp` genera un `.pll` nuevo y solo reemplaza al original si
   contiene exactamente lo esperado y compila. El `.pld` usa la codificación ANSI de Windows, así
   que un carácter que no exista en ella detiene la operación.
+- **Los program units homónimos se extraen por separado.** Si sus nombres de archivo chocan, se
+  agrega el tipo y, si hace falta, un número; el `.sql` y el `.pu` de cada unidad conservan el mismo nombre base.
 - **Hay dos formateadores.** El de Java da un formato estable a la extracción. El de Python
   uniforma además los identificadores entre las dos carpetas comparadas, y copia el archivo sin
   cambios si el resultado no conserva los mismos tokens.

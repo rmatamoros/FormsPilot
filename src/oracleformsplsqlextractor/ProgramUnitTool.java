@@ -1149,8 +1149,9 @@ final class ProgramUnitTool {
                         }
                         obj.inheritProperty(m.getPropertyId());
                         if (!seHereda(obj, m)) {
-                            System.err.println("AVISO: " + nombre + " no quedó como heredada. Si " + objeto
-                                    + " no hereda de otro objeto, puede haber vuelto a su valor predeterminado.");
+                            throw new ToolException("No se pudo devolver " + nombre
+                                    + " al valor heredado en " + objeto + ". La forma puede no heredar ese valor; "
+                                    + ruta.getFileName() + " NO se modificó.");
                         }
                     } else {
                         if (seHereda(obj, m)) {
