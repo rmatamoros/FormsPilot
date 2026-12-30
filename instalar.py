@@ -13,7 +13,6 @@ import zipfile
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent
-LIB = RAIZ / "lib"
 JAR = RAIZ / "dist" / "OracleFormsPLSQLExtractor.jar"
 CLASE = "oracleformsplsqlextractor.OracleFormsPLSQLExtractor"
 EXE = ".exe" if os.name == "nt" else ""
@@ -94,8 +93,8 @@ def revisar_java(jar, version):
                             "Use el de una versión anterior, como SQL Developer 19.1.")
 
 
-def preparar_jar(nombre, texto, candidatos, version, auto):
-    destino = LIB / nombre
+def preparar_jar(nombre, texto, candidatos, version, auto, raiz=RAIZ):
+    destino = raiz / "lib" / nombre
     if destino.is_file():
         revisar_java(destino, version)
         print(f"  {nombre}: ya está en lib")
@@ -103,38 +102,43 @@ def preparar_jar(nombre, texto, candidatos, version, auto):
     hallado = next((c for c in candidatos if c.is_file()), None)
     origen = preguntar(texto, hallado, lambda r: jar_en(nombre, r), auto)
     revisar_java(origen, version)
-    LIB.mkdir(exist_ok=True)
+    destino.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(str(origen), str(destino))
     print(f"  {nombre}: copiado de {origen}")
 
 
 def ejecutar(cmd, que):
-    if subprocess.call([str(c) for c in cmd]) != 0:
+    r = subprocess.run([str(c) for c in cmd], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                       universal_newlines=True)
+    if r.stdout:
+        print(r.stdout, end="" if r.stdout.endswith("\n") else "\n")
+    if r.returncode != 0:
         raise InstalarError(f"Falló {que}; revise los mensajes anteriores.")
 
 
-def compilar(jdk):
-    clases = RAIZ / "build" / "classes"
+def compilar(jdk, raiz=RAIZ):
+    clases = raiz / "build" / "classes"
     if clases.exists():
         shutil.rmtree(str(clases))
     clases.mkdir(parents=True)
-    jars = [LIB / "frmjdapi.jar"]
-    fuentes = sorted((RAIZ / "src" / "oracleformsplsqlextractor").glob("*.java"))
+    jars = [raiz / "lib" / "frmjdapi.jar"]
+    fuentes = sorted((raiz / "src" / "oracleformsplsqlextractor").glob("*.java"))
     ejecutar([jdk / "bin" / ("javac" + EXE), "-encoding", "UTF-8", "-source", "1.8", "-target", "1.8",
               "-Xlint:-options", "-cp", os.pathsep.join(map(str, jars)), "-d", clases] + fuentes,
              "la compilación")
-    manifiesto = RAIZ / "build" / "manifest.txt"
+    manifiesto = raiz / "build" / "manifest.txt"
     manifiesto.write_text("Class-Path: " + " ".join("lib/" + j.name for j in jars) + "\n", encoding="ascii")
-    (JAR.parent / "lib").mkdir(parents=True, exist_ok=True)
-    ejecutar([jdk / "bin" / ("jar" + EXE), "cfme", JAR, manifiesto, CLASE, "-C", clases, "."],
+    jar_salida = raiz / "dist" / JAR.name
+    (jar_salida.parent / "lib").mkdir(parents=True, exist_ok=True)
+    ejecutar([jdk / "bin" / ("jar" + EXE), "cfme", jar_salida, manifiesto, CLASE, "-C", clases, "."],
              "la creación del jar")
     for j in jars:
-        shutil.copy2(str(j), str(JAR.parent / "lib" / j.name))
+        shutil.copy2(str(j), str(jar_salida.parent / "lib" / j.name))
 
 
-def verificar(jdk):
+def verificar(jdk, jar=JAR):
     """Sin un comando válido el jar muestra su ayuda y termina con 2; así se prueba sin tocar módulos."""
-    r = subprocess.run([str(jdk / "bin" / ("java" + EXE)), "-jar", str(JAR), "ayuda"],
+    r = subprocess.run([str(jdk / "bin" / ("java" + EXE)), "-jar", str(jar), "ayuda"],
                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     if b"UnsatisfiedLinkError" in r.stdout:
         raise InstalarError("El jar se creó, pero Java no pudo cargar la biblioteca nativa de Forms (frmjapi).\n"
@@ -157,7 +161,7 @@ def revisar_programas():
         print(f"  {'OK   ' if esta else 'FALTA'} {nombre} (para {uso})")
 
 
-def main(argv):
+def main(argv, raiz=RAIZ):
     if argv not in ([], ["--si"]):
         print(__doc__)
         return 2
@@ -173,13 +177,14 @@ def main(argv):
     print("\n2/5  Bibliotecas de Oracle")
     homes = [os.environ.get("ORACLE_HOME"), r"C:\Oracle\Middleware\Oracle_Home"]
     preparar_jar("frmjdapi.jar", "Oracle Home de Forms, o ruta de frmjdapi.jar",
-                 [Path(h) / "jlib" / "frmjdapi.jar" for h in homes if h], version, auto)
+                 [Path(h) / "jlib" / "frmjdapi.jar" for h in homes if h], version, auto, raiz)
     print("\n3/5  Compilación")
-    compilar(jdk)
-    print(f"  Creado {JAR}")
+    compilar(jdk, raiz)
+    jar_salida = raiz / "dist" / JAR.name
+    print(f"  Creado {jar_salida}")
 
     print("\n4/5  Verificación")
-    verificar(jdk)
+    verificar(jdk, jar_salida)
     print("  El programa arranca. Falta probarlo con un módulo: formstool list <copia de un módulo>")
 
     print("\n5/5  Otros programas")
@@ -191,7 +196,7 @@ def main(argv):
             ejecutar(["setx", "FORMS_JAVA", java], "guardar FORMS_JAVA")
             print("  Abra una consola nueva para que tome efecto.")
 
-    print(f"\nListo. Use {RAIZ / 'python' / 'formstool.bat'}, o agregue esa carpeta al PATH.")
+    print(f"\nListo. Use {raiz / 'python' / 'formstool.bat'}, o agregue esa carpeta al PATH.")
     return 0
 
 

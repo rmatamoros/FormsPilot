@@ -6,6 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import instalar
+import instalar_gui
 
 
 class InstalarTest(unittest.TestCase):
@@ -34,6 +35,23 @@ class InstalarTest(unittest.TestCase):
     def test_sin_preguntar_falla_si_falta_algo(self):
         with self.assertRaises(instalar.InstalarError):
             instalar.preguntar("algo", None, lambda r: r, True)
+
+    def test_extrae_fuentes_y_rechaza_rutas_fuera_del_destino(self):
+        with tempfile.TemporaryDirectory() as d:
+            base = Path(d)
+            archive = base / "fuentes.zip"
+            with zipfile.ZipFile(str(archive), "w") as z:
+                z.writestr("FormsPilot/src/oracleformsplsqlextractor/Example.java", "class Example {}")
+                z.writestr("FormsPilot/instalar.py", "")
+            root = instalar_gui.extraer_fuentes(archive, base / "extraido")
+            self.assertEqual(root, (base / "extraido" / "FormsPilot").resolve())
+
+            zip_travesia = base / "travesia.zip"
+            with zipfile.ZipFile(str(zip_travesia), "w") as z:
+                z.writestr("../fuera.txt", "no")
+            with self.assertRaises(instalar.InstalarError):
+                instalar_gui.extraer_fuentes(zip_travesia, base / "seguro")
+            self.assertFalse((base / "fuera.txt").exists())
 
 
 if __name__ == "__main__":

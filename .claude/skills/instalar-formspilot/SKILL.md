@@ -5,38 +5,41 @@ description: Use when someone wants to install, set up, build or recompile Forms
 
 # Instalar FormsPilot
 
-El instalador (`instalar.py`, que `instalar.bat` abre) hace todo el trabajo. Su papel es reunir lo
-que necesita, ejecutarlo y resolver lo que falle. Responda en el idioma de la persona.
+El instalador gráfico `FormsPilotInstaller.exe` (en los assets de una versión publicada) descarga
+las fuentes de esa versión, copia el jar de Oracle de la instalación local, compila y elimina la
+copia temporal de fuentes. `instalar.py`/`instalar.bat` siguen disponibles para desarrollo y
+recompilación. Responda en el idioma de la persona.
 
 ## Pasos
 
 1. **Confirme el equipo.** Debe ser Windows con Oracle Forms instalado. En otro sistema se puede
    compilar, pero la verificación falla porque no existe la biblioteca nativa de Forms: dígalo.
-2. **Reúna lo que falta**, sin instalar ni descargar nada:
+2. **Reúna JDK y Oracle Forms**. La interfaz gráfica no requiere Python; el instalador desde el
+   repositorio sí:
 
    | Necesita | Dónde buscar |
    |----------|--------------|
-   | Python 3.8+ | `python --version` |
    | JDK 1.8 | `FORMS_JAVA`, `JAVA_HOME`, `C:\Program Files\Java\jdk1.8*` |
    | Oracle Home de Forms | `ORACLE_HOME`, o la carpeta que contiene `bin\frmcmp.exe` (`where frmcmp`) |
    | `frmjdapi.jar` | `<ORACLE_HOME>\jlib\` |
    Si no encuentra algo, pregunte la ruta.
 3. **Ejecute el instalador.**
-   - La persona lo ejecuta: `instalar.bat`, y Enter acepta cada ruta sugerida.
-   - Usted lo ejecuta: su consola no puede contestar preguntas. Copie el jar a `lib\` y use
-     `python instalar.py --si`. Para elegir otro JDK, defina `FORMS_JAVA` con la ruta de su
-     `java.exe` solo para ese comando.
+   - Si está disponible, la persona ejecuta `FormsPilotInstaller.exe` y selecciona JDK, Oracle Home
+     y carpeta destino. Compruebe los mensajes de la bitácora.
+   - Para instalar o recompilar desde el repositorio, use `instalar.bat`; requiere Python 3.8+.
+     Sin interacción, copie el jar a `lib\` y use `python instalar.py --si`.
 4. **Compruebe con una copia** de un módulo, nunca con el original:
-   `python\formstool.bat list <copia.fmb>`. Debe mostrar los program units.
+   Use `formstool.exe list <copia.fmb>` en la instalación gráfica, o
+   `python\formstool.bat list <copia.fmb>` desde el repositorio. Debe mostrar los program units.
 5. **Informe** qué quedó funcionando, qué programas opcionales faltan y qué no se probó.
 
-La instalación está completa cuando el instalador termina en `Listo` **y** funciona el paso 4.
+La instalación está completa cuando el instalador termina correctamente **y** funciona el paso 4.
 
 ## Errores
 
 | Mensaje | Causa y solución |
 |---------|------------------|
-| `No se encontro Python` | Falta en el `PATH`. Si se abre Microsoft Store, `python` es solo el acceso directo de Windows: instale Python |
+| `No se encontro Python` | Solo aplica al instalador del repositorio: falta en el `PATH` o es el alias de Microsoft Store |
 | `No se encontró: Carpeta del JDK` | Hay un JRE y no un JDK, o está en otra carpeta. Debe tener `bin\javac.exe` |
 | `AVISO: Forms trabaja con Java 8` | Se eligió otro JDK. Indique el 1.8 |
 | `no pudo cargar la biblioteca nativa de Forms (frmjapi)` | Falta `<ORACLE_HOME>\bin` en el `PATH`, o Java y Forms no son de los mismos bits. Vea los de Java con `java -XshowSettings:properties -version` (`sun.arch.data.model`) |

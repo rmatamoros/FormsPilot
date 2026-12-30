@@ -7,6 +7,18 @@ from formstool import jar
 
 
 class JarTest(unittest.TestCase):
+    def test_usa_java_configurado_junto_al_ejecutable_empaquetado(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            app_dir = Path(temp_dir)
+            java = app_dir / "jdk" / "bin" / "java.exe"
+            java.parent.mkdir(parents=True)
+            java.touch()
+            (app_dir / "FORMS_JAVA.txt").write_text(str(java), encoding="utf-8")
+
+            with patch.object(jar.sys, "frozen", True, create=True), \
+                    patch.object(jar, "PROJECT_DIR", app_dir):
+                self.assertEqual(jar.java_exe(), str(java))
+
     def test_run_desactiva_proveedores_de_accesibilidad_de_java(self):
         with patch.object(jar, "java_exe", return_value="java"), \
                 patch.object(jar, "jar_path", return_value=Path("forms.jar")), \
