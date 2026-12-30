@@ -23,6 +23,7 @@ un comando que no aparezca aquí.
 | Leer un objeto | `read`, `read-trigger`, `read-alert` | nada en el módulo |
 | Ver propiedades de un bloque, item, ventana o canvas | `read-props` | nada |
 | Cambiar esas propiedades | `write-props` | el módulo |
+| Saber qué librerías o módulos faltan | `dependencias` | nada |
 | Buscar en todo el código | `extraer <carpeta>` y buscar en los `.sql` | borra y recrea una carpeta por módulo |
 | Cambiar un objeto existente | `write`, `write-trigger`, `write-alert` | el módulo |
 | Agregar un objeto | `create`, `create-trigger`, `create-alert` | el módulo |
@@ -108,7 +109,7 @@ Si la cancela, se compila sin conexión y falla el código que use tablas o paqu
 | `Hay 2 program units llamados X` | Agregue el tipo en `read`: `X:SPEC` o `X:BODY` |
 | `El código declara X pero el program unit indicado es Y` | Deben coincidir; en `write` el nombre va sin `:BODY` |
 | `No existe` / `Ya existe` | `write` es para lo que existe y `create` para lo nuevo. Confirme el nombre con `list` o `list-triggers` |
-| `No se pudo abrir ... FORMS_PATH` | Falta una librería adjunta o una forma de referencia. Agregue su carpeta a `FORMS_PATH` |
+| `No se pudo abrir ... FORMS_PATH` | Falta una librería adjunta o una forma de referencia. Ejecute `dependencias` para ver cuál y agregue su carpeta a `FORMS_PATH` |
 | `La compilación falló; ... NO se modificó` | Lea el detalle. Si faltan tablas o paquetes, revise si compiló sin conexión |
 | `No se pudo conectar a la base de datos` | La persona revisa `FORMS_USERID` o los datos que escribió |
 | `La librería regenerada no coincide con lo esperado` | Error de sintaxis, o texto después del `END` final, que un `.pll` no conserva |

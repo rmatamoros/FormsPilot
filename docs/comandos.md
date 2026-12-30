@@ -7,6 +7,7 @@ Los ejemplos usan `formstool`, que pasa estos comandos tal cual al jar. Es lo mi
 | Comando | `.fmb` | `.pll` | Modifica el módulo |
 |---------|:------:|:------:|:------------------:|
 | `list`, `read` | sí | sí | no |
+| `dependencias` | sí | sí | no |
 | `write`, `create` | sí | sí | sí |
 | `apply` | sí | sí (sin triggers) | sí |
 | `list-triggers`, `read-trigger` | sí | no | no |
@@ -39,6 +40,21 @@ formstool create libreria.pll NUEVA_FUNCION nueva.sql
 - `write` exige que el program unit exista; `create`, que no exista.
 
 Los archivos de código se leen en UTF-8.
+
+## Dependencias
+
+```
+formstool dependencias forma.fmb
+```
+
+Muestra las librerías adjuntas (`LIBRERIA`) y los módulos de los que hereda la forma (`HERENCIA`), con
+la ruta donde se encontró cada uno o `NO ENCONTRADO`. Las columnas van separadas por un tabulador.
+
+- Busca en la carpeta actual y en `FORMS_PATH`, del entorno o del registro de Windows.
+- `[junto al módulo, fuera de FORMS_PATH]` indica que el archivo existe, pero que Forms puede no
+  encontrarlo si se trabaja desde otra carpeta.
+- Solo muestra las dependencias directas. Para ver las de una librería, ejecútelo sobre ella.
+- Termina con `1` si falta alguna o si no se pudo consultar todo.
 
 ## Triggers
 
