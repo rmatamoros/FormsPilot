@@ -140,6 +140,9 @@ Código PL/SQL, ya formateado para comparar:
 | `TRIGGER_<TRIGGER>.sql`             | trigger de la forma  |
 | `<BLOQUE>_TRIGGER_<TRIGGER>.sql`    | trigger de un bloque |
 | `<BLOQUE>-<ITEM>_TRIGGER_<TRIGGER>.sql` | trigger de un item |
+| `<CLASE>.PropertyClass_TRIGGER_<TRIGGER>.sql` | trigger de una clase de propiedades |
+| `<EVENTO>.Event_TRIGGER_<TRIGGER>.sql` | trigger de un evento |
+| `<MENÚ>-<ITEM>.MenuItem.sql` | código de un item de menú |
 
 Módulo completo, con propiedades y código sin formatear: `<módulo>.xml`.
 
@@ -159,6 +162,26 @@ Propiedades, una por línea:
 
 Los triggers de item usan `.ittr`. En los paquetes, el tipo también va en el nombre:
 `<PAQUETE>.SPEC.pu` y `<PAQUETE>.BODY.pu`.
+
+Los demás objetos van juntos en un archivo por objeto padre y clase,
+`<PADRE>.<clase del padre>.<clase>.props`, con una sección `[NOMBRE]` para cada uno.
+Su código, si tiene, va en los `.sql` ya descritos:
+
+| Ejemplo | Contenido |
+|---------|-----------|
+| `CLIENTES.Block.Relation.props` | relaciones del bloque `CLIENTES` |
+| `CLIENTES-ESTADO.Item.RadioButton.props` | radio buttons del item `CLIENTES.ESTADO` |
+| `CV_DATOS.Canvas.TabPage.props`, `CV_DATOS.Canvas.Graphics.props` | pestañas y gráficos del canvas |
+| `LV_PAIS.LOV.LOVColumnMapping.props` | columnas de la lista de valores |
+| `RG_PAIS.RecordGroup.RecordGroupColumn.props` | columnas del record group |
+| `FORMA.FormModule.Editor.props` | editores de la forma |
+
+Lo mismo se aplica a orígenes de datos de bloques, items de menú, eventos, reportes, contenido de
+grupos de objetos y librerías adjuntas de un `.pll`. Si JDAPI no permite leer alguna de estas listas,
+el log lo avisa y la extracción sigue.
+
+Si una carpeta se extrajo con una versión anterior, le faltan estos archivos: vuelva a extraer ambas
+antes de comparar.
 
 Las versiones anteriores escribían spec y body en un solo `<PAQUETE>.sql`. Si tiene carpetas
 extraídas con ellas, vuelva a extraer ambas antes de comparar.

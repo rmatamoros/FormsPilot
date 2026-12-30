@@ -145,6 +145,7 @@ private static final Logger LOG = Logger.getLogger(OracleFormsPLSQLExtractor.cla
 
             // Exportar propiedades
             exportAllProperties(forma, formaFolder);
+            exportarOtrosObjetos(forma, formaFolder);
 
             // Exportar forma completa a XML
             try {
@@ -199,6 +200,7 @@ private static final Logger LOG = Logger.getLogger(OracleFormsPLSQLExtractor.cla
 
             extractLibraryProgramUnits(libreria, libFolder);
             exportLibraryProperties(libreria, libFolder);
+            exportarOtrosObjetos(libreria, libFolder);
 
             // Exportar librería completa a XML
             try {
@@ -398,6 +400,15 @@ private static final Logger LOG = Logger.getLogger(OracleFormsPLSQLExtractor.cla
 
         // Finalmente, form-level properties (no duplicar triggers)
         exportJdapiObjectProperties(fmd, targetFolder.resolve(fmd.getName() + ".frmprops"));
+    }
+
+    /** Un fallo aquí se registra, pero no impide exportar el XML del módulo. */
+    private static void exportarOtrosObjetos(JdapiModule modulo, Path targetFolder) {
+        try {
+            ChildObjects.exportar(modulo, targetFolder);
+        } catch (Exception ex) {
+            registrarError("Error exportando los demás objetos de " + modulo.getName(), ex);
+        }
     }
 
     private static void exportIteratorProperties(JdapiIterator iterator, Path targetFolder, String formName, String extension) {
