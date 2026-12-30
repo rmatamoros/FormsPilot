@@ -78,6 +78,10 @@ java -jar OracleFormsPLSQLExtractor.jar write forma.fmb MI_PROCEDIMIENTO cambio.
 sobre archivos con respaldo o control de versiones. La extracción borra y vuelve a crear una
 carpeta con el nombre de cada módulo.
 
+Con Claude Code también puede pedir estas tareas en sus palabras, por ejemplo "cambia este trigger" o
+"compara DEV y PROD": el skill [usar-formspilot](.claude/skills/usar-formspilot/SKILL.md) indica qué
+comando usar y qué confirmar antes de modificar o desplegar.
+
 ## Documentación
 
 - [Referencia de comandos](docs/comandos.md): todos los comandos, los archivos que genera la
