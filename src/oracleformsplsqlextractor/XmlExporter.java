@@ -4,6 +4,9 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import javax.xml.stream.XMLOutputFactory;
@@ -55,6 +58,7 @@ public class XmlExporter {
             x.properties(lib);
             x.list(lib.getAttachedLibraries(), "AttachedLibrary");
             x.list(lib.getProgramUnits(), "ProgramUnit");
+            x.otrosHijos(lib, "AttachedLibrary", "ProgramUnit");
             x.end();
         });
     }
@@ -80,6 +84,8 @@ public class XmlExporter {
             x.list(fmd.getVisualAttributes(), "VisualAttribute");
             x.list(fmd.getMenus(), "Menu");
             x.list(fmd.getProgramUnits(), "ProgramUnit");
+            x.otrosHijos(fmd, "AttachedLibrary", "ModuleParameter", "Trigger", "Alert", "Canvas", "Window", "LOV",
+                    "RecordGroup", "ObjectGroup", "PropertyClass", "VisualAttribute", "Menu", "ProgramUnit", "Block");
 
             JdapiIterator blocks = fmd.getBlocks();
             while (blocks != null && blocks.hasNext()) {
@@ -88,6 +94,7 @@ public class XmlExporter {
                 x.attr("name", block.getName());
                 x.properties(block);
                 x.list(block.getTriggers(), "Trigger");
+                x.otrosHijos(block, "Trigger", "Item");
 
                 JdapiIterator items = block.getItems();
                 while (items != null && items.hasNext()) {
@@ -96,6 +103,7 @@ public class XmlExporter {
                     x.attr("name", item.getName());
                     x.properties(item);
                     x.list(item.getTriggers(), "Trigger");
+                    x.otrosHijos(item, "Trigger");
                     x.end();
                 }
                 x.end();
@@ -109,16 +117,35 @@ public class XmlExporter {
     /** Escribe cada objeto del iterador como un elemento con sus propiedades y, si aplica, su código. */
     private void list(JdapiIterator it, String tag) throws XMLStreamException {
         while (it != null && it.hasNext()) {
-            JdapiObject obj = (JdapiObject) it.next();
-            start(tag);
-            attr("name", obj.getName());
-            properties(obj);
-            if (obj instanceof ProgramUnit) {
-                text(((ProgramUnit) obj).getProgramUnitText());
-            } else if (obj instanceof Trigger) {
-                text(((Trigger) obj).getTriggerText());
+            objeto((JdapiObject) it.next(), tag);
+        }
+    }
+
+    private void objeto(JdapiObject obj, String tag) throws XMLStreamException {
+        start(tag);
+        attr("name", obj.getName());
+        properties(obj);
+        if (obj instanceof ProgramUnit) {
+            text(((ProgramUnit) obj).getProgramUnitText());
+        } else if (obj instanceof Trigger) {
+            text(((Trigger) obj).getTriggerText());
+        }
+        otrosHijos(obj);
+        end();
+    }
+
+    /** Escribe los hijos cuya clase no esté entre las indicadas, que son las que ya se escribieron. */
+    private void otrosHijos(JdapiObject padre, String... yaEscritas) throws XMLStreamException {
+        if (depth > 15) {
+            return;   // tope por si dos objetos se contienen entre sí
+        }
+        List<String> omitir = Arrays.asList(yaEscritas);
+        for (Map.Entry<String, List<JdapiObject>> grupo : ChildObjects.hijosPorClase(padre).entrySet()) {
+            if (!omitir.contains(grupo.getKey())) {
+                for (JdapiObject hijo : grupo.getValue()) {
+                    objeto(hijo, grupo.getKey());
+                }
             }
-            end();
         }
     }
 

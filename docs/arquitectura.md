@@ -21,6 +21,7 @@ eso todo acceso a un módulo pasa por el jar y Python se ocupa del flujo.
 | `DeployTool` | Comando `deploy`: arma la orden remota y la ejecuta con WinSCP |
 | `SQLFormatter` | Formato del PL/SQL extraído, con el formateador de SQL Developer |
 | `XmlExporter` | Exporta el módulo completo a XML; Forms2XML no admite `.pll` |
+| `ChildObjects` | Recorre con los metadatos de JDAPI los objetos hijos que no tienen un tratamiento propio y los exporta |
 | `PropertyReader` | Lee las propiedades de cualquier objeto de JDAPI como texto |
 | `FileHelper` | Escritura y limpieza de archivos |
 

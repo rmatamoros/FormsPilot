@@ -26,7 +26,8 @@ public class PropertyReader {
                 Class<?> propertyType = meta.getPropertyType();
 
                 // Omitir textos largos que ya se exportaron a archivos .sql
-                if ("Program Unit Text".equals(propertyDesc) || "Trigger Text".equals(propertyDesc)) {
+                if ("Program Unit Text".equals(propertyDesc) || "Trigger Text".equals(propertyDesc)
+                        || "MenuItemCode".equals(propertyName)) {
                     continue;
                 }
 
