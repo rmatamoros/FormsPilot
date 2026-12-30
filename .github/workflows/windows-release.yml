@@ -1,0 +1,32 @@
+name: Windows installer
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    if: ${{ !github.event.release.prerelease }}
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build Windows executables
+        shell: pwsh
+        run: |
+          python -m pip install pyinstaller==6.11.1
+          pyinstaller --clean --onefile --name formstool --paths python formstool_launcher.py
+          pyinstaller --clean --onefile --windowed --name FormsPilotInstaller --paths . --add-binary "dist/formstool.exe;." instalar_gui.py
+      - name: Upload release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        shell: pwsh
+        run: gh release upload "$env:RELEASE_TAG" dist/FormsPilotInstaller.exe dist/formstool.exe --clobber

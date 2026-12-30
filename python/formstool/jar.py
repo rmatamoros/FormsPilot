@@ -9,12 +9,17 @@ por el jar. Las rutas se pueden cambiar con variables de entorno:
 import os
 import shutil
 import subprocess
+import sys
 import time
 from pathlib import Path
 
 DEFAULT_JAVA = r"C:\Program Files\Java\jdk1.8.0_202\bin\java.exe"
-PROJECT_DIR = Path(__file__).resolve().parents[2]
-DEFAULT_JAR = PROJECT_DIR / "dist" / "OracleFormsPLSQLExtractor.jar"
+if getattr(sys, "frozen", False):
+    PROJECT_DIR = Path(sys.executable).resolve().parent
+    DEFAULT_JAR = PROJECT_DIR / "OracleFormsPLSQLExtractor.jar"
+else:
+    PROJECT_DIR = Path(__file__).resolve().parents[2]
+    DEFAULT_JAR = PROJECT_DIR / "dist" / "OracleFormsPLSQLExtractor.jar"
 JAVA_OPTIONS = ["-Djavax.accessibility.assistive_technologies="]
 
 
@@ -23,7 +28,11 @@ class JarError(Exception):
 
 
 def java_exe():
-    java = os.environ.get("FORMS_JAVA") or DEFAULT_JAVA
+    configurado = PROJECT_DIR / "FORMS_JAVA.txt" if getattr(sys, "frozen", False) else None
+    java = os.environ.get("FORMS_JAVA")
+    if not java and configurado and configurado.is_file():
+        java = configurado.read_text(encoding="utf-8").strip()
+    java = java or DEFAULT_JAVA
     if Path(java).is_file():
         return java
     found = shutil.which(java) or (None if os.environ.get("FORMS_JAVA") else shutil.which("java"))

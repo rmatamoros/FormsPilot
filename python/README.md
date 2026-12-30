@@ -5,8 +5,9 @@ Todo lo que lee o escribe `.fmb` / `.pll` lo hace `OracleFormsPLSQLExtractor.jar
 (JDAPI solo existe para Java); Python se encarga del flujo: extraer, formatear el
 PL/SQL y comparar en WinMerge.
 
-Requiere Python 3.8 o superior, sin paquetes adicionales, y lo mismo que el jar
-(JDK 1.8 e instalación de Forms).
+Al ejecutar desde el repositorio requiere Python 3.8 o superior, sin paquetes adicionales. El
+`formstool.exe` distribuido por el instalador incluye Python; en ambos casos se requiere lo mismo
+que el jar (JDK 1.8 e instalación de Forms).
 
 ## Uso
 

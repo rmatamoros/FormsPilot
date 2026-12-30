@@ -18,47 +18,46 @@ El proyecto tiene dos partes: `OracleFormsPLSQLExtractor.jar` (Java, en `src/`),
 escribe los módulos, y [`formstool`](python/README.md) (Python, en `python/`), que lo usa para
 extraer, formatear y comparar.
 
-## Requisitos
-
-- Windows con Oracle Forms instalado. `frmcmp` y la carpeta `bin` del Oracle Home deben estar
-  en el `PATH`.
-- JDK 1.8.
-- Python 3.8 o superior, para el instalador y `formstool`.
-- WinMerge, solo para `formstool comparar`.
-- WinSCP, solo para `deploy`.
-
 ## Instalar
 
 Este repositorio **no incluye software de Oracle**. El instalador lo toma de sus propias
-instalaciones; no descarga nada.
+instalaciones; no descarga bibliotecas de Oracle. Descargue `FormsPilotInstaller.exe` de la última
+versión publicada en GitHub y ejecútelo:
 
-Clone el repositorio o, si no usa git, descargue el ZIP desde GitHub (*Code > Download ZIP*, o el
-archivo *Source code (zip)* de una versión en *Releases*) y descomprímalo completo en una carpeta.
-Después haga doble clic en `instalar.bat` o ejecútelo desde una consola:
+```bat
+FormsPilotInstaller.exe
+```
+
+La interfaz solicita las carpetas del JDK, Oracle Home de Forms y destino. El instalador descarga
+el ZIP de fuentes de esa versión, copia `frmjdapi.jar` desde `<ORACLE_HOME>\jlib\`, compila y
+verifica el programa, e instala `formstool.exe`, el JAR y la biblioteca Oracle. Al terminar elimina
+la copia temporal de los fuentes. No requiere Python instalado. Sí requiere Windows, un JDK
+compatible con Forms y una instalación local de Oracle Forms; la carpeta `bin` de Forms debe
+estar en el `PATH` para cargar `frmjapi`.
+
+Los ejecutables se construyen y adjuntan automáticamente al publicar una versión. Después de
+publicarla, espere a que termine el workflow de Windows para que aparezca `FormsPilotInstaller.exe`
+entre sus assets.
+
+Desde la carpeta elegida, ejecute comandos con `formstool.exe`, por ejemplo:
+
+```bat
+formstool.exe list C:\trabajo\forma.fmb
+```
+
+Para instalar desde un clon o recompilar durante el desarrollo, siguen disponibles los comandos:
 
 ```bat
 instalar.bat
+instalar.bat --si
 ```
 
-Paso a paso, el instalador:
-
-1. Busca el JDK y le pide confirmarlo.
-2. Copia a `lib/` el jar necesario, o le pregunta dónde está:
-
-   | Archivo              | De dónde sale                                            |
-   |----------------------|----------------------------------------------------------|
-   | `frmjdapi.jar`       | Oracle Forms: `<ORACLE_HOME>\jlib\frmjdapi.jar`          |
-
-3. Compila y crea `dist\OracleFormsPLSQLExtractor.jar`.
-4. Comprueba que el programa arranca y carga la biblioteca de Forms.
-5. Revisa si están `frmcmp`, WinMerge y WinSCP, y ofrece guardar `FORMS_JAVA`.
-
-Para recompilar después de un cambio, sin preguntas: `instalar.bat --si`. También puede abrir la
-carpeta como proyecto en NetBeans, con el jar ya en `lib/`.
+Estos comandos requieren Python 3.8 o superior. El ejecutable instalado usa el JDK elegido durante
+la instalación. WinMerge sigue siendo necesario para `formstool comparar`; WinSCP, para `deploy`.
 
 Con Claude Code, abra esta carpeta y pida "ayúdame a instalar FormsPilot": el skill
 [instalar-formspilot](.claude/skills/instalar-formspilot/SKILL.md) guía el proceso y ayuda a
-resolver los errores.
+resolver errores al instalar desde el repositorio.
 
 No publique la carpeta `dist/`: contiene los jars de Oracle.
 
