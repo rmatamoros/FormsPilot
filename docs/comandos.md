@@ -13,6 +13,8 @@ Los ejemplos usan `formstool`, que pasa estos comandos tal cual al jar. Es lo mi
 | `write-trigger`, `create-trigger` | sí | no | sí |
 | `list-alerts`, `read-alert` | sí | no | no |
 | `write-alert`, `create-alert` | sí | no | sí |
+| `read-props` | sí | no | no |
+| `write-props` | sí | no | sí |
 | `deploy` | sí | sí | no (también acepta `.mmb`) |
 
 Códigos de salida: `0` éxito, `1` error, `2` uso incorrecto. Los datos salen por la salida
@@ -88,6 +90,31 @@ y `FontSpacing`.
 - `FontSize` va en puntos, igual que en Forms Builder.
 - Si un valor de lista no es válido, el error muestra los valores posibles.
 - Estos comandos guardan sin compilar, porque una alerta no tiene PL/SQL.
+
+## Propiedades de bloques, items, ventanas y canvas
+
+```
+formstool read-props  forma.fmb item CLIENTES.CODIGO
+formstool read-props  forma.fmb item CLIENTES.CODIGO Required Prompt
+formstool write-props forma.fmb item CLIENTES.CODIGO "Required=true" "Prompt=Código"
+formstool read-props  forma.fmb window PRINCIPAL
+```
+
+La clase es `block`, `item`, `window` o `canvas`. Un item se indica como `BLOQUE.ITEM`.
+
+- Sin propiedades, `read-props` muestra todas las que se pueden leer. Los nombres son los de JDAPI,
+  no los de la paleta de Forms Builder: consúltelos ahí antes de escribir.
+- `[solo lectura]` indica que no se puede modificar y `[heredada]`, que el valor viene de otro objeto.
+  Al modificar una propiedad heredada, queda sobrescrita en la forma.
+- No se pueden cambiar el nombre del objeto, porque el PL/SQL que lo usa dejaría de funcionar, ni el
+  objeto del que hereda.
+- Los números se muestran y se escriben como los guarda Forms, que puede usar otra escala que Forms
+  Builder. Tome como referencia el valor actual. `FontSize` es la excepción: va en puntos.
+- Un salto de línea dentro de un valor se escribe `\n`.
+- Se guardan todas las propiedades indicadas o ninguna. Al final se muestra el valor anterior y el
+  nuevo de cada una.
+- `write-props` guarda **sin compilar**. Algunos cambios, como el tipo de dato de un item, pueden
+  afectar al PL/SQL: compile la forma después.
 
 ## Qué pasa al escribir código
 

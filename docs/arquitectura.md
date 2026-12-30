@@ -17,7 +17,7 @@ eso todo acceso a un módulo pasa por el jar y Python se ocupa del flujo.
 | Clase | Responsabilidad |
 |-------|-----------------|
 | `OracleFormsPLSQLExtractor` | Punto de entrada. Con argumentos llama a `ProgramUnitTool`; sin ellos, extrae la carpeta actual |
-| `ProgramUnitTool` | Comandos sobre program units, triggers y alertas; compilación y guardado |
+| `ProgramUnitTool` | Comandos sobre program units, triggers, alertas y propiedades; compilación y guardado |
 | `DeployTool` | Comando `deploy`: arma la orden remota y la ejecuta con WinSCP |
 | `SQLFormatter` | Formato del PL/SQL extraído, con el formateador de SQL Developer |
 | `XmlExporter` | Exporta el módulo completo a XML; Forms2XML no admite `.pll` |
