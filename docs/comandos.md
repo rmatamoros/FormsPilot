@@ -15,7 +15,7 @@ Los ejemplos usan `formstool`, que pasa estos comandos tal cual al jar. Es lo mi
 | `list-alerts`, `read-alert` | sí | no | no |
 | `write-alert`, `create-alert` | sí | no | sí |
 | `read-props` | sí | no | no |
-| `write-props` | sí | no | sí |
+| `write-props`, `inherit-props` | sí | no | sí |
 | `deploy` | sí | sí | no (también acepta `.mmb`) |
 
 Códigos de salida: `0` éxito, `1` error, `2` uso incorrecto. Los datos salen por la salida
@@ -114,6 +114,7 @@ formstool read-props  forma.fmb item CLIENTES.CODIGO
 formstool read-props  forma.fmb item CLIENTES.CODIGO Required Prompt
 formstool write-props forma.fmb item CLIENTES.CODIGO "Required=true" "Prompt=Código"
 formstool read-props  forma.fmb window PRINCIPAL
+formstool inherit-props forma.fmb item CLIENTES.CODIGO Width Prompt
 ```
 
 La clase es `block`, `item`, `window` o `canvas`. Un item se indica como `BLOQUE.ITEM`.
@@ -122,6 +123,9 @@ La clase es `block`, `item`, `window` o `canvas`. Un item se indica como `BLOQUE
   no los de la paleta de Forms Builder: consúltelos ahí antes de escribir.
 - `[solo lectura]` indica que no se puede modificar y `[heredada]`, que el valor viene de otro objeto.
   Al modificar una propiedad heredada, queda sobrescrita en la forma.
+- `inherit-props` hace lo contrario: descarta el valor propio y vuelve al del objeto del que hereda. Si
+  el objeto no hereda de otro, la propiedad puede volver a su valor predeterminado; el comando avisa
+  cuando no queda como heredada.
 - No se pueden cambiar el nombre del objeto, porque el PL/SQL que lo usa dejaría de funcionar, ni el
   objeto del que hereda.
 - Los números se muestran y se escriben como los guarda Forms, que puede usar otra escala que Forms
@@ -129,7 +133,7 @@ La clase es `block`, `item`, `window` o `canvas`. Un item se indica como `BLOQUE
 - Un salto de línea dentro de un valor se escribe `\n`.
 - Se guardan todas las propiedades indicadas o ninguna. Al final se muestra el valor anterior y el
   nuevo de cada una.
-- `write-props` guarda **sin compilar**. Algunos cambios, como el tipo de dato de un item, pueden
+- `write-props` e `inherit-props` guardan **sin compilar**. Algunos cambios, como el tipo de dato de un item, pueden
   afectar al PL/SQL: compile la forma después.
 
 ## Qué pasa al escribir código

@@ -107,6 +107,7 @@ final class ProgramUnitTool {
             "",
             "  read-props  <forma> <clase> <objeto> [Prop ...]       propiedades del objeto (todas o las indicadas)",
             "  write-props <forma> <clase> <objeto> Prop=valor ...   modifica propiedades y guarda (no compila)",
+            "  inherit-props <forma> <clase> <objeto> Prop ...       devuelve las propiedades a su valor heredado y guarda",
             "            <clase> es block, item, window o canvas; un item se indica como BLOQUE.ITEM",
             "",
             "  deploy <módulo> [carpeta_destino ...]          sube el .fmb/.pll/.mmb al servidor, lo compila allá y,",
@@ -197,6 +198,10 @@ final class ProgramUnitTool {
                 case "write-props":
                     if (args.length < 5) return uso();
                     writeProps(args[1], args[2], args[3], java.util.Arrays.asList(args).subList(4, args.length));
+                    return 0;
+                case "inherit-props":
+                    if (args.length < 5) return uso();
+                    inheritProps(args[1], args[2], args[3], java.util.Arrays.asList(args).subList(4, args.length));
                     return 0;
                 case "list-triggers":
                     if (args.length != 2) return uso();
@@ -1079,7 +1084,6 @@ final class ProgramUnitTool {
         }
     }
 
-    /** Modifica propiedades de un objeto, guarda sin compilar y reabre la forma para confirmarlas. */
     private static void writeProps(String modulo, String clase, String objeto, List<String> asignaciones)
             throws ToolException, IOException {
         java.util.Map<String, String> cambios = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
@@ -1095,12 +1099,36 @@ final class ProgramUnitTool {
             }
             orden.add(prop);
         }
+        cambiarProps(modulo, clase, objeto, orden, cambios);
+    }
 
+    private static void inheritProps(String modulo, String clase, String objeto, List<String> props)
+            throws ToolException, IOException {
+        Set<String> vistas = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        for (String prop : props) {
+            if (prop.indexOf('=') >= 0) {
+                throw new ToolException("inherit-props recibe solo nombres de propiedades y llegó: " + prop);
+            }
+            if (!vistas.add(prop)) {
+                throw new ToolException("La propiedad " + prop + " está más de una vez.");
+            }
+        }
+        cambiarProps(modulo, clase, objeto, props, null);
+    }
+
+    /**
+     * Cambia propiedades de un objeto, guarda sin compilar y reabre la forma para confirmarlas.
+     * Con valores escribe el de cada propiedad; sin ellos (null) las devuelve a su valor heredado.
+     */
+    private static void cambiarProps(String modulo, String clase, String objeto, List<String> orden,
+            java.util.Map<String, String> valores) throws ToolException, IOException {
+        boolean heredar = valores == null;
         Jdapi.setFailLibraryLoad(true);
         Jdapi.setFailSubclassLoad(true);
 
         Path ruta = rutaModulo(modulo);
         java.util.Map<String, String> esperados = new java.util.LinkedHashMap<>();
+        Set<String> heredadas = new TreeSet<>();
         List<String> resumen = new ArrayList<>();
         FormModule forma = abrirForma(modulo);
         boolean liberada = false;
@@ -1114,22 +1142,42 @@ final class ProgramUnitTool {
                 }
                 try {
                     String antes = leerPropiedad(obj, m);
-                    if (seHereda(obj, m)) {
-                        System.err.println("AVISO: " + nombre + " se heredaba de otro objeto;"
-                                + " al modificarla queda sobrescrita en esta forma.");
+                    if (heredar) {
+                        if (seHereda(obj, m)) {
+                            System.err.println(nombre + " ya se heredaba; no hay nada que cambiar.");
+                            continue;
+                        }
+                        obj.inheritProperty(m.getPropertyId());
+                        if (!seHereda(obj, m)) {
+                            System.err.println("AVISO: " + nombre + " no quedó como heredada. Si " + objeto
+                                    + " no hereda de otro objeto, puede haber vuelto a su valor predeterminado.");
+                        }
+                    } else {
+                        if (seHereda(obj, m)) {
+                            System.err.println("AVISO: " + nombre + " se heredaba de otro objeto;"
+                                    + " al modificarla queda sobrescrita en esta forma.");
+                        }
+                        escribirPropiedad(obj, m, valores.get(prop));
                     }
-                    escribirPropiedad(obj, m, cambios.get(prop));
                     String despues = leerPropiedad(obj, m);
                     resumen.add("  " + nombre + ": " + escapar(antes) + " -> " + escapar(despues));
                 } catch (JdapiException ex) {
-                    throw new ToolException("Forms no aceptó " + nombre + " en " + objeto + ": " + ex.getMessage()
+                    throw new ToolException("Forms no aceptó " + (heredar ? "heredar " : "") + nombre + " en " + objeto
+                            + ": " + ex.getMessage()
                             + ". " + ruta.getFileName() + " NO se modificó.");
                 }
+            }
+            if (resumen.isEmpty()) {
+                System.err.println(ruta.getFileName() + " no se modificó.");
+                return;
             }
             // Se leen al final porque cambiar una propiedad puede ajustar otra.
             for (String prop : orden) {
                 JdapiMetaProperty m = metaDe(obj, prop);
                 esperados.put(m.getPropertyName(), leerPropiedad(obj, m));
+                if (seHereda(obj, m)) {
+                    heredadas.add(m.getPropertyName());
+                }
             }
             liberada = true;   // guardarYLiberarForma siempre libera la forma
             guardarYLiberarForma(forma, ruta);
@@ -1143,9 +1191,11 @@ final class ProgramUnitTool {
         try {
             JdapiObject obj = buscarObjeto(guardada, clase, objeto);
             for (java.util.Map.Entry<String, String> e : esperados.entrySet()) {
-                if (!e.getValue().equals(leerPropiedad(obj, metaDe(obj, e.getKey())))) {
+                JdapiMetaProperty m = metaDe(obj, e.getKey());
+                if (!e.getValue().equals(leerPropiedad(obj, m))
+                        || (heredar && heredadas.contains(e.getKey()) && !seHereda(obj, m))) {
                     throw new ToolException("Se guardó " + ruta + " pero al reabrirla " + e.getKey() + " de "
-                            + objeto + " no tiene el valor esperado. Revise la forma.");
+                            + objeto + " no quedó como se esperaba. Revise la forma.");
                 }
             }
         } finally {
