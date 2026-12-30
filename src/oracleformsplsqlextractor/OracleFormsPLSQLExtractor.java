@@ -22,7 +22,6 @@ import oracle.forms.jdapi.JdapiIterator;
 import oracle.forms.jdapi.ProgramUnit;
 import oracle.forms.jdapi.*;
 import oracle.forms.jdapi.Trigger;
-import oracle.dbtools.app.Format;
 
 /**
  *

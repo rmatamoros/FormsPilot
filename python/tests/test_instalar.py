@@ -11,15 +11,15 @@ import instalar
 class InstalarTest(unittest.TestCase):
     def test_busca_el_jar_por_ruta_o_carpeta(self):
         with tempfile.TemporaryDirectory() as d:
-            jar = Path(d, "sqldeveloper", "lib", "dbtools-common.jar")
+            jar = Path(d, "oracle", "jlib", "frmjdapi.jar")
             jar.parent.mkdir(parents=True)
             jar.touch()
             otro = Path(d, "otro.jar")
             otro.touch()
-            self.assertEqual(instalar.jar_en("dbtools-common.jar", jar), jar)
-            self.assertEqual(instalar.jar_en("dbtools-common.jar", Path(d)), jar)
-            self.assertIsNone(instalar.jar_en("dbtools-common.jar", otro))
-            self.assertIsNone(instalar.jar_en("dbtools-common.jar", Path(d, "no_existe")))
+            self.assertEqual(instalar.jar_en("frmjdapi.jar", jar), jar)
+            self.assertEqual(instalar.jar_en("frmjdapi.jar", Path(d)), jar)
+            self.assertIsNone(instalar.jar_en("frmjdapi.jar", otro))
+            self.assertIsNone(instalar.jar_en("frmjdapi.jar", Path(d, "no_existe")))
 
     def test_rechaza_jar_para_java_mas_nuevo(self):
         with tempfile.TemporaryDirectory() as d:

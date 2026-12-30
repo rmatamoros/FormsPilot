@@ -1,6 +1,6 @@
 ---
 name: instalar-formspilot
-description: Use when someone wants to install, set up, build or recompile FormsPilot on Windows, or when instalar.bat, instalar.py or formstool fails with a missing JDK, frmjdapi.jar, dbtools-common.jar, UnsatisfiedLinkError, frmjapi, frmcmp or FORMS_JAVA error. También para "instalar", "compilar" o "no arranca".
+description: Use when someone wants to install, set up, build or recompile FormsPilot on Windows, or when instalar.bat, instalar.py or formstool fails with a missing JDK or frmjdapi.jar, UnsatisfiedLinkError, frmjapi, frmcmp or FORMS_JAVA error. También para "instalar", "compilar" o "no arranca".
 ---
 
 # Instalar FormsPilot
@@ -20,12 +20,10 @@ que necesita, ejecutarlo y resolver lo que falle. Responda en el idioma de la pe
    | JDK 1.8 | `FORMS_JAVA`, `JAVA_HOME`, `C:\Program Files\Java\jdk1.8*` |
    | Oracle Home de Forms | `ORACLE_HOME`, o la carpeta que contiene `bin\frmcmp.exe` (`where frmcmp`) |
    | `frmjdapi.jar` | `<ORACLE_HOME>\jlib\` |
-   | `dbtools-common.jar` | dentro de SQL Developer o SQLcl; debe servir para Java 8, como el de SQL Developer 19.1 |
-
    Si no encuentra algo, pregunte la ruta.
 3. **Ejecute el instalador.**
    - La persona lo ejecuta: `instalar.bat`, y Enter acepta cada ruta sugerida.
-   - Usted lo ejecuta: su consola no puede contestar preguntas. Copie los dos jars a `lib\` y use
+   - Usted lo ejecuta: su consola no puede contestar preguntas. Copie el jar a `lib\` y use
      `python instalar.py --si`. Para elegir otro JDK, defina `FORMS_JAVA` con la ruta de su
      `java.exe` solo para ese comando.
 4. **Compruebe con una copia** de un módulo, nunca con el original:
@@ -41,9 +39,7 @@ La instalación está completa cuando el instalador termina en `Listo` **y** fun
 | `No se encontro Python` | Falta en el `PATH`. Si se abre Microsoft Store, `python` es solo el acceso directo de Windows: instale Python |
 | `No se encontró: Carpeta del JDK` | Hay un JRE y no un JDK, o está en otra carpeta. Debe tener `bin\javac.exe` |
 | `AVISO: Forms trabaja con Java 8` | Se eligió otro JDK. Indique el 1.8 |
-| `exige Java 11 y Forms trabaja con Java 8` | `dbtools-common.jar` demasiado nuevo. Use uno anterior; si el rechazado está en `lib\`, reemplácelo |
 | `no pudo cargar la biblioteca nativa de Forms (frmjapi)` | Falta `<ORACLE_HOME>\bin` en el `PATH`, o Java y Forms no son de los mismos bits. Vea los de Java con `java -XshowSettings:properties -version` (`sun.arch.data.model`) |
-| `Falló la compilación` | Lea el primer error de `javac`. Si señala `oracle.dbtools`, el jar es de una versión incompatible |
 | `Falló la creación del jar` | Suele estar en uso: cierre los programas que ejecuten `formstool` o el jar |
 | `FALTA frmcmp` | Solo impide modificar `.pll`. Agregue `<ORACLE_HOME>\bin` al `PATH` |
 | `FALTA WinMergeU` o `WinSCP.com` | Opcionales: `comparar` y `deploy`. Si están en otra carpeta, defina `WINMERGE` o `WINSCP_COM` |
