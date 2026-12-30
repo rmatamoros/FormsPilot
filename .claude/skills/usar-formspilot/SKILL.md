@@ -1,6 +1,6 @@
 ---
 name: usar-formspilot
-description: Use when someone wants to read, search, extract, change, compare or deploy the PL/SQL, triggers, program units or alerts of an Oracle Forms module (.fmb, .pll, .mmb) with FormsPilot or formstool, or when one of those commands fails. También para "extraer la forma", "modificar un trigger", "comparar DEV y PROD", "desplegar" o "compilar en el servidor". Para instalar o recompilar la herramienta use instalar-formspilot.
+description: Use when someone wants to read, search, extract, change, compare or deploy the PL/SQL, triggers, program units, alerts or object properties of an Oracle Forms module (.fmb, .pll, .mmb) with FormsPilot or formstool, or when one of those commands fails. También para "extraer la forma", "modificar un trigger", "cambiar una propiedad", "comparar DEV y PROD", "desplegar" o "compilar en el servidor". Para instalar o recompilar la herramienta use instalar-formspilot.
 ---
 
 # Usar FormsPilot
@@ -21,6 +21,8 @@ un comando que no aparezca aquí.
 |-----------|---------|------------|
 | Ver qué contiene un módulo | `list`, `list-triggers`, `list-alerts` | nada |
 | Leer un objeto | `read`, `read-trigger`, `read-alert` | nada en el módulo |
+| Ver propiedades de un bloque, item, ventana o canvas | `read-props` | nada |
+| Cambiar esas propiedades | `write-props` | el módulo |
 | Buscar en todo el código | `extraer <carpeta>` y buscar en los `.sql` | borra y recrea una carpeta por módulo |
 | Cambiar un objeto existente | `write`, `write-trigger`, `write-alert` | el módulo |
 | Agregar un objeto | `create`, `create-trigger`, `create-alert` | el módulo |
@@ -28,7 +30,7 @@ un comando que no aparezca aquí.
 | Comparar dos versiones | `comparar` | carpetas extraídas y `_FMT` |
 | Compilar en el servidor y publicar | `deploy` | el servidor |
 
-Los triggers y las alertas solo existen en `.fmb`. Un `.mmb` solo admite `deploy`.
+Los triggers, las alertas y `read-props`/`write-props` son solo para `.fmb`. Un `.mmb` solo admite `deploy`.
 
 ## Modificar código
 
@@ -52,6 +54,20 @@ Los triggers y las alertas solo existen en `.fmb`. Un `.mmb` solo admite `deploy
 
 Se compila el módulo entero antes de guardar. Un error puede venir de otro objeto que ya estaba mal:
 compárelo con lo que cambió antes de corregir nada más, y no amplíe el cambio sin preguntar.
+
+### Propiedades
+
+Respalde igual que con el código. Ejecute `read-props` primero para conocer el nombre exacto, el valor
+actual y su escala: los números no siempre coinciden con los de Forms Builder.
+
+```bat
+formstool read-props  forma.fmb item CLIENTES.CODIGO
+formstool write-props forma.fmb item CLIENTES.CODIGO "Required=true" "Prompt=Código"
+```
+
+`write-props` guarda sin compilar: diga que falta compilar la forma. Si la propiedad está `[heredada]`,
+pregunte antes si el cambio va en el objeto original. Otros objetos, como LOV o record groups, solo se
+pueden leer con `extraer`.
 
 ### Conexión al compilar
 

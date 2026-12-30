@@ -104,6 +104,10 @@ final class ProgramUnitTool {
             "            FillPattern, FontName, FontSize, FontWeight, FontStyle, FontSpacing",
             "            (un salto de línea dentro del valor se escribe \\n)",
             "",
+            "  read-props  <forma> <clase> <objeto> [Prop ...]       propiedades del objeto (todas o las indicadas)",
+            "  write-props <forma> <clase> <objeto> Prop=valor ...   modifica propiedades y guarda (no compila)",
+            "            <clase> es block, item, window o canvas; un item se indica como BLOQUE.ITEM",
+            "",
             "  deploy <módulo> [carpeta_destino ...]          sube el .fmb/.pll/.mmb al servidor, lo compila allá y,",
             "                                                 si compiló, copia el ejecutable a las carpetas destino;",
             "                                                 sin carpetas, busca dónde está hoy el ejecutable y",
@@ -181,6 +185,14 @@ final class ProgramUnitTool {
                 case "create-alert":
                     if (args.length < 3) return uso();
                     writeAlert(args[1], args[2], java.util.Arrays.asList(args).subList(3, args.length), true);
+                    return 0;
+                case "read-props":
+                    if (args.length < 4) return uso();
+                    readProps(args[1], args[2], args[3], java.util.Arrays.asList(args).subList(4, args.length));
+                    return 0;
+                case "write-props":
+                    if (args.length < 5) return uso();
+                    writeProps(args[1], args[2], args[3], java.util.Arrays.asList(args).subList(4, args.length));
                     return 0;
                 case "list-triggers":
                     if (args.length != 2) return uso();
@@ -809,6 +821,202 @@ final class ProgramUnitTool {
                 + ". Verificado. Falta generar el .fmx.");
     }
 
+    // ---------------------- Propiedades de bloques, items, ventanas y canvas -------------------------
+
+    private static JdapiObject buscarPorNombre(JdapiIterator it, String nombre, String descripcion)
+            throws ToolException {
+        List<String> existentes = new ArrayList<>();
+        while (it != null && it.hasNext()) {
+            JdapiObject o = (JdapiObject) it.next();
+            if (o.getName().equalsIgnoreCase(nombre)) {
+                return o;
+            }
+            existentes.add(o.getName());
+        }
+        throw new ToolException("No existe " + descripcion + " " + nombre + ". "
+                + (existentes.isEmpty() ? "No hay ninguno." : "Existen: " + String.join(", ", existentes) + "."));
+    }
+
+    private static JdapiObject buscarObjeto(FormModule forma, String clase, String objeto) throws ToolException {
+        switch (clase.toLowerCase(Locale.ROOT)) {
+            case "block":
+                return buscarPorNombre(forma.getBlocks(), objeto, "el bloque");
+            case "window":
+                return buscarPorNombre(forma.getWindows(), objeto, "la ventana");
+            case "canvas":
+                return buscarPorNombre(forma.getCanvases(), objeto, "el canvas");
+            case "item":
+                String[] partes = objeto.split("\\.", -1);
+                if (partes.length != 2 || partes[0].trim().isEmpty() || partes[1].trim().isEmpty()) {
+                    throw new ToolException("Un item se indica como BLOQUE.ITEM y llegó: " + objeto);
+                }
+                Block bloque = (Block) buscarPorNombre(forma.getBlocks(), partes[0], "el bloque");
+                return buscarPorNombre(bloque.getItems(), partes[1], "en el bloque " + bloque.getName() + " el item");
+            default:
+                throw new ToolException("Clase de objeto no admitida: " + clase
+                        + ". Use block, item, window o canvas.");
+        }
+    }
+
+    private static boolean tipoLegible(JdapiMetaProperty m) {
+        Class<?> tipo = m.getPropertyType();
+        return tipo == String.class || tipo == Boolean.class || tipo == Integer.class;
+    }
+
+    /**
+     * El nombre no se modifica porque el PL/SQL que lo usa dejaría de funcionar, ni el origen de la
+     * herencia (Parent...), que no es un simple valor.
+     */
+    private static boolean propModificable(JdapiMetaProperty m) {
+        String nombre = m.getPropertyName();
+        return m.allowSet() && tipoLegible(m) && !nombre.equalsIgnoreCase("Name")
+                && !nombre.regionMatches(true, 0, "Parent", 0, 6);
+    }
+
+    private static boolean seHereda(JdapiObject obj, JdapiMetaProperty m) {
+        try {
+            return obj.getPropertyState(m.getPropertyId()) == JdapiObject.PROPERTY_INHERITED_VALUE;
+        } catch (RuntimeException ex) {
+            return false;   // no todas las propiedades informan su estado
+        }
+    }
+
+    private static JdapiMetaProperty metaObligatoria(JdapiObject obj, String prop, String objeto) throws ToolException {
+        JdapiMetaProperty m = metaDe(obj, prop);
+        if (m == null) {
+            throw new ToolException("No existe la propiedad " + prop + " en " + objeto
+                    + ". Use read-props sin propiedades para ver los nombres.");
+        }
+        return m;
+    }
+
+    private static void readProps(String modulo, String clase, String objeto, List<String> props)
+            throws ToolException {
+        FormModule forma = abrirForma(modulo);
+        try {
+            JdapiObject obj = buscarObjeto(forma, clase, objeto);
+            List<JdapiMetaProperty> metas = new ArrayList<>();
+            if (props.isEmpty()) {
+                JdapiIterator it = obj.getMetaProperties();
+                while (it != null && it.hasNext()) {
+                    JdapiMetaProperty m = (JdapiMetaProperty) it.next();
+                    if (tipoLegible(m)) {
+                        metas.add(m);
+                    }
+                }
+            } else {
+                for (String p : props) {
+                    JdapiMetaProperty m = metaObligatoria(obj, p, objeto);
+                    if (!tipoLegible(m)) {
+                        throw new ToolException("La propiedad " + m.getPropertyName()
+                                + " no es un texto, un número ni un valor true/false; no se puede mostrar.");
+                    }
+                    metas.add(m);
+                }
+            }
+            PrintStream out = salidaUtf8();
+            for (JdapiMetaProperty m : metas) {
+                String valor;
+                try {
+                    valor = escapar(leerPropiedad(obj, m));
+                } catch (RuntimeException ex) {
+                    // Hay propiedades que no aplican a todos los tipos de item.
+                    if (!props.isEmpty()) {
+                        out.flush();
+                        throw new ToolException("No se pudo leer " + m.getPropertyName() + " de " + objeto
+                                + ": " + ex.getMessage());
+                    }
+                    continue;
+                }
+                out.println(m.getPropertyName() + " = " + valor
+                        + (seHereda(obj, m) ? "   [heredada]" : "")
+                        + (propModificable(m) ? "" : "   [solo lectura]"));
+            }
+            out.flush();
+        } finally {
+            destruir(forma);
+        }
+    }
+
+    /** Modifica propiedades de un objeto, guarda sin compilar y reabre la forma para confirmarlas. */
+    private static void writeProps(String modulo, String clase, String objeto, List<String> asignaciones)
+            throws ToolException, IOException {
+        java.util.Map<String, String> cambios = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        List<String> orden = new ArrayList<>();
+        for (String asignacion : asignaciones) {
+            int igual = asignacion.indexOf('=');
+            if (igual <= 0) {
+                throw new ToolException("Se esperaba Propiedad=valor y llegó: " + asignacion);
+            }
+            String prop = asignacion.substring(0, igual).trim();
+            if (cambios.put(prop, desescapar(asignacion.substring(igual + 1))) != null) {
+                throw new ToolException("La propiedad " + prop + " está más de una vez.");
+            }
+            orden.add(prop);
+        }
+
+        Jdapi.setFailLibraryLoad(true);
+        Jdapi.setFailSubclassLoad(true);
+
+        Path ruta = rutaModulo(modulo);
+        java.util.Map<String, String> esperados = new java.util.LinkedHashMap<>();
+        List<String> resumen = new ArrayList<>();
+        FormModule forma = abrirForma(modulo);
+        boolean liberada = false;
+        try {
+            JdapiObject obj = buscarObjeto(forma, clase, objeto);
+            for (String prop : orden) {
+                JdapiMetaProperty m = metaObligatoria(obj, prop, objeto);
+                String nombre = m.getPropertyName();
+                if (!propModificable(m)) {
+                    throw new ToolException("La propiedad " + nombre + " no se puede modificar con esta herramienta.");
+                }
+                try {
+                    String antes = leerPropiedad(obj, m);
+                    if (seHereda(obj, m)) {
+                        System.err.println("AVISO: " + nombre + " se heredaba de otro objeto;"
+                                + " al modificarla queda sobrescrita en esta forma.");
+                    }
+                    escribirPropiedad(obj, m, cambios.get(prop));
+                    String despues = leerPropiedad(obj, m);
+                    resumen.add("  " + nombre + ": " + escapar(antes) + " -> " + escapar(despues));
+                } catch (JdapiException ex) {
+                    throw new ToolException("Forms no aceptó " + nombre + " en " + objeto + ": " + ex.getMessage()
+                            + ". " + ruta.getFileName() + " NO se modificó.");
+                }
+            }
+            // Se leen al final porque cambiar una propiedad puede ajustar otra.
+            for (String prop : orden) {
+                JdapiMetaProperty m = metaDe(obj, prop);
+                esperados.put(m.getPropertyName(), leerPropiedad(obj, m));
+            }
+            liberada = true;   // guardarYLiberarForma siempre libera la forma
+            guardarYLiberarForma(forma, ruta);
+        } finally {
+            if (!liberada) {
+                destruir(forma);
+            }
+        }
+
+        FormModule guardada = (FormModule) abrir(ruta);
+        try {
+            JdapiObject obj = buscarObjeto(guardada, clase, objeto);
+            for (java.util.Map.Entry<String, String> e : esperados.entrySet()) {
+                if (!e.getValue().equals(leerPropiedad(obj, metaDe(obj, e.getKey())))) {
+                    throw new ToolException("Se guardó " + ruta + " pero al reabrirla " + e.getKey() + " de "
+                            + objeto + " no tiene el valor esperado. Revise la forma.");
+                }
+            }
+        } finally {
+            destruir(guardada);
+        }
+        for (String linea : resumen) {
+            System.err.println(linea);
+        }
+        System.err.println("Modificado " + objeto.toUpperCase(Locale.ROOT) + " en " + ruta
+                + ". Verificado, sin compilar. Falta generar el .fmx.");
+    }
+
     // ---------------------- Triggers de formas -------------------------
 
     /**
@@ -886,7 +1094,7 @@ final class ProgramUnitTool {
     private static FormModule abrirForma(String modulo) throws ToolException {
         Path ruta = rutaModulo(modulo);
         if (!esForma(ruta)) {
-            throw new ToolException("Los triggers solo existen en formas .fmb: " + ruta.getFileName());
+            throw new ToolException("Este comando solo trabaja con formas .fmb: " + ruta.getFileName());
         }
         return (FormModule) abrir(ruta);
     }

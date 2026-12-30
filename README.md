@@ -9,7 +9,8 @@ Herramientas de línea de comandos para trabajar con módulos de Oracle Forms (`
 sin abrir Forms Builder.
 
 - **Extraer** el PL/SQL de todos los módulos de una carpeta a archivos de texto.
-- **Leer y modificar** program units, triggers y alertas desde la consola.
+- **Leer y modificar** program units, triggers, alertas y propiedades de bloques, items, ventanas y
+  canvas desde la consola.
 - **Comparar** dos versiones (por ejemplo DEV y PROD) con un formato uniforme, en WinMerge.
 - **Desplegar**: subir un módulo a un servidor Linux, compilarlo allá y copiar el ejecutable.
 
@@ -74,9 +75,9 @@ java -jar OracleFormsPLSQLExtractor.jar read  forma.fmb MI_PROCEDIMIENTO salida.
 java -jar OracleFormsPLSQLExtractor.jar write forma.fmb MI_PROCEDIMIENTO cambio.sql
 ```
 
-`write`, `create`, `apply` y los comandos de triggers y alertas modifican el módulo. Trabaje
-sobre archivos con respaldo o control de versiones. La extracción borra y vuelve a crear una
-carpeta con el nombre de cada módulo.
+`write`, `create`, `apply`, `write-props` y los comandos que escriben triggers y alertas modifican
+el módulo. Trabaje sobre archivos con respaldo o control de versiones. La extracción borra y vuelve
+a crear una carpeta con el nombre de cada módulo.
 
 Con Claude Code también puede pedir estas tareas en sus palabras, por ejemplo "cambia este trigger" o
 "compara DEV y PROD": el skill [usar-formspilot](.claude/skills/usar-formspilot/SKILL.md) indica qué
