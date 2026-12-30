@@ -42,7 +42,7 @@ La instalación está completa cuando el instalador termina correctamente **y** 
 | `No se encontro Python` | Solo aplica al instalador del repositorio: falta en el `PATH` o es el alias de Microsoft Store |
 | `No se encontró: Carpeta del JDK` | Hay un JRE y no un JDK, o está en otra carpeta. Debe tener `bin\javac.exe` |
 | `AVISO: Forms trabaja con Java 8` | Se eligió otro JDK. Indique el 1.8 |
-| `no pudo cargar la biblioteca nativa de Forms (frmjapi)` | Falta `<ORACLE_HOME>\bin` en el `PATH`, o Java y Forms no son de los mismos bits. Vea los de Java con `java -XshowSettings:properties -version` (`sun.arch.data.model`) |
+| `no pudo cargar la biblioteca nativa de Forms (frmjapi)` | Con `formstool.exe`: revise la ruta de `FORMS_HOME.txt`, junto al ejecutable. Desde el repositorio: falta `<ORACLE_HOME>\bin` en el `PATH`. En ambos: Java y Forms pueden no ser de los mismos bits. Vea los de Java con `java -XshowSettings:properties -version` (`sun.arch.data.model`) |
 | `Falló la creación del jar` | Suele estar en uso: cierre los programas que ejecuten `formstool` o el jar |
 | `FALTA frmcmp` | Solo impide modificar `.pll`. Agregue `<ORACLE_HOME>\bin` al `PATH` |
 | `FALTA WinMergeU` o `WinSCP.com` | Opcionales: `comparar` y `deploy`. Si están en otra carpeta, defina `WINMERGE` o `WINSCP_COM` |

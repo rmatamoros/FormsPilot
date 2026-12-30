@@ -1,3 +1,4 @@
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -18,6 +19,18 @@ class JarTest(unittest.TestCase):
             with patch.object(jar.sys, "frozen", True, create=True), \
                     patch.object(jar, "PROJECT_DIR", app_dir):
                 self.assertEqual(jar.java_exe(), str(java))
+
+    def test_antepone_al_path_el_oracle_home_del_ejecutable_empaquetado(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            app_dir = Path(temp_dir)
+            (app_dir / "FORMS_HOME.txt").write_text("oracle_home", encoding="utf-8")
+            with patch.object(jar, "PROJECT_DIR", app_dir), \
+                    patch.dict(jar.os.environ, {"PATH": "previo"}):
+                self.assertEqual(jar.java_env()["PATH"], "previo")
+                with patch.object(jar.sys, "frozen", True, create=True):
+                    self.assertEqual(jar.java_env()["PATH"],
+                                     os.path.join("oracle_home", "bin") + os.pathsep + "previo")
+                self.assertEqual(jar.os.environ["PATH"], "previo")
 
     def test_run_desactiva_proveedores_de_accesibilidad_de_java(self):
         with patch.object(jar, "java_exe", return_value="java"), \
