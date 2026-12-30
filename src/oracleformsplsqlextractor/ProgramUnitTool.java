@@ -79,6 +79,7 @@ final class ProgramUnitTool {
             "  read   <módulo> <PU[:TIPO]> [archivo]  texto crudo del program unit",
             "  write  <módulo> <PU> <archivo.sql>     reemplaza el texto, compila y guarda",
             "  create <módulo> <PU> <archivo.sql>     crea el program unit, compila y guarda",
+            "  dependencias <módulo>                  librerías adjuntas y módulos de los que hereda, y dónde están",
             "",
             "  list-triggers  <forma>                         lista los triggers de la forma",
             "  read-trigger   <forma> <ruta> [archivo]        texto crudo del trigger",
@@ -152,6 +153,9 @@ final class ProgramUnitTool {
                     if (args.length != 2) return uso();
                     list(args[1]);
                     return 0;
+                case "dependencias":
+                    if (args.length != 2) return uso();
+                    return dependencias(args[1]);
                 case "read":
                     if (args.length != 3 && args.length != 4) return uso();
                     read(args[1], args[2], args.length == 4 ? Paths.get(args[3]) : null);
@@ -240,6 +244,143 @@ final class ProgramUnitTool {
         } finally {
             destruir(m);
         }
+    }
+
+    /**
+     * Muestra las librerías adjuntas y los módulos de los que hereda (subclasificación), con la ruta
+     * donde se encontró cada uno. Devuelve 1 si falta alguno o si no se pudo consultar todo.
+     */
+    private static int dependencias(String modulo) throws ToolException {
+        Path ruta = rutaModulo(modulo);
+        // Que falte una dependencia no debe impedir abrir el módulo: es justo lo que se quiere averiguar.
+        Jdapi.setFailLibraryLoad(false);
+        Jdapi.setFailSubclassLoad(false);
+
+        String formsPath = System.getenv("FORMS_PATH");
+        if (formsPath == null || formsPath.trim().isEmpty()) {
+            formsPath = formsPathDelRegistro();
+        }
+        if (formsPath.isEmpty()) {
+            System.err.println("AVISO: FORMS_PATH no está definido en el entorno ni en el registro de Windows.");
+        }
+        // Forms busca en la carpeta actual y en FORMS_PATH.
+        List<File> carpetas = new ArrayList<>();
+        carpetas.add(new File("").getAbsoluteFile());
+        for (String c : formsPath.split(File.pathSeparator)) {
+            if (!c.trim().isEmpty()) {
+                carpetas.add(new File(expandirVariables(c.trim())));
+            }
+        }
+
+        boolean completo = true;
+        Set<String> filas = new LinkedHashSet<>();
+        int faltan = 0;
+        if (esForma(ruta)) {
+            try {
+                String[] origenes = Jdapi.getSubclassingDependencies(ruta.toString());
+                for (String o : origenes == null ? new String[0] : origenes) {
+                    if (o != null && !o.trim().isEmpty()) {
+                        filas.add(filaDependencia("HERENCIA", o.trim(), carpetas, ruta, "fmb", "olb", "mmb"));
+                    }
+                }
+            } catch (JdapiException ex) {
+                completo = false;
+                System.err.println("AVISO: no se pudieron consultar los módulos de los que hereda: " + ex.getMessage());
+            }
+        }
+        try {
+            JdapiModule m = abrir(ruta);
+            try {
+                JdapiIterator it = m instanceof FormModule
+                        ? ((FormModule) m).getAttachedLibraries()
+                        : ((PlsqlModule) m).getAttachedLibraries();
+                while (it != null && it.hasNext()) {
+                    AttachedLibrary al = (AttachedLibrary) it.next();
+                    String loc = al.getLibraryLocation();
+                    filas.add(filaDependencia("LIBRERIA", loc == null || loc.trim().isEmpty() ? al.getName() : loc.trim(),
+                            carpetas, ruta, "pll", "plx"));
+                }
+            } finally {
+                destruir(m);
+            }
+        } catch (ToolException ex) {
+            completo = false;
+            System.err.println("AVISO: no se pudieron consultar las librerías adjuntas. "
+                    + ex.getMessage().replace(AYUDA_DEPENDENCIAS, ""));
+        }
+
+        PrintStream out = salidaUtf8();
+        for (String fila : filas) {
+            out.println(fila);
+            if (fila.endsWith(NO_ENCONTRADO)) {
+                faltan++;
+            }
+        }
+        out.flush();
+        if (faltan > 0) {
+            System.err.println("Dependencias de " + ruta.getFileName() + ": faltan " + faltan + " de " + filas.size()
+                    + ". Agregue a FORMS_PATH la carpeta que las contiene.");
+        } else if (completo) {
+            System.err.println(filas.isEmpty() ? ruta.getFileName() + " no tiene dependencias."
+                    : "Dependencias de " + ruta.getFileName() + ": encontradas " + filas.size() + " de " + filas.size() + ".");
+        }
+        return faltan == 0 && completo ? 0 : 1;
+    }
+
+    private static final String NO_ENCONTRADO = "NO ENCONTRADO";
+    private static final String AYUDA_DEPENDENCIAS = " El comando dependencias muestra cuáles faltan.";
+
+    /** Tipo, nombre y ubicación, separados por tabuladores. */
+    private static String filaDependencia(String tipo, String nombre, List<File> carpetas, Path modulo,
+            String... extensiones) {
+        String prefijo = tipo + "\t" + nombre + "\t";
+        List<String> candidatos = new ArrayList<>();
+        String extension = nombre.substring(nombre.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
+        boolean traeExtension = nombre.lastIndexOf('.') > 0 && java.util.Arrays.asList(extensiones).contains(extension);
+        if (traeExtension) {
+            candidatos.add(nombre);
+        }
+        for (String e : extensiones) {
+            // Una librería puede estar solo compilada (.plx); una forma de referencia necesita su propio archivo.
+            if (!traeExtension || extension.equals("pll")) {
+                candidatos.add((traeExtension ? nombre.substring(0, nombre.lastIndexOf('.')) : nombre) + "." + e);
+            }
+        }
+        for (String c : candidatos) {
+            File directo = new File(c);
+            if (directo.isAbsolute() && directo.isFile()) {
+                return prefijo + directo;
+            }
+        }
+        for (File carpeta : carpetas) {
+            File f = buscarEn(carpeta, candidatos);
+            if (f != null) {
+                return prefijo + f;
+            }
+        }
+        File junto = buscarEn(modulo.getParent().toFile(), candidatos);
+        return prefijo + (junto == null ? NO_ENCONTRADO : junto + "   [junto al módulo, fuera de FORMS_PATH]");
+    }
+
+    private static File buscarEn(File carpeta, List<String> candidatos) {
+        for (String c : candidatos) {
+            File f = new File(carpeta, c.substring(Math.max(c.lastIndexOf('/'), c.lastIndexOf('\\')) + 1));
+            if (f.isFile()) {
+                return f;
+            }
+        }
+        return null;
+    }
+
+    /** Reemplaza %VARIABLE% por su valor en el entorno; si no existe, la deja igual. */
+    private static String expandirVariables(String s) {
+        Matcher m = Pattern.compile("%([^%]+)%").matcher(s);
+        StringBuffer sb = new StringBuffer();
+        while (m.find()) {
+            String valor = System.getenv(m.group(1));
+            m.appendReplacement(sb, Matcher.quoteReplacement(valor == null ? m.group() : valor));
+        }
+        return m.appendTail(sb).toString();
     }
 
     private static void read(String modulo, String puArg, Path destino) throws ToolException, IOException {
@@ -1645,7 +1786,8 @@ final class ProgramUnitTool {
             return esForma(ruta) ? FormModule.open(ruta.toString()) : PlsqlModule.open(ruta.toString());
         } catch (JdapiException ex) {
             throw new ToolException("No se pudo abrir " + ruta + ": " + ex.getMessage()
-                    + ". Revise que las librerías adjuntas y las formas de referencia estén en FORMS_PATH.");
+                    + ". Revise que las librerías adjuntas y las formas de referencia estén en FORMS_PATH."
+                    + AYUDA_DEPENDENCIAS);
         }
     }
 
