@@ -1,0 +1,171 @@
+# Referencia de comandos
+
+Los ejemplos usan `formstool`, que pasa estos comandos tal cual al jar. Es lo mismo que
+`java -jar OracleFormsPLSQLExtractor.jar <comando> ...`. Los comandos propios de `formstool`
+(`comparar`, `extraer`, `formatear`) están en [python/README.md](../python/README.md).
+
+| Comando | `.fmb` | `.pll` | Modifica el módulo |
+|---------|:------:|:------:|:------------------:|
+| `list`, `read` | sí | sí | no |
+| `write`, `create` | sí | sí | sí |
+| `apply` | sí | sí (sin triggers) | sí |
+| `list-triggers`, `read-trigger` | sí | no | no |
+| `write-trigger`, `create-trigger` | sí | no | sí |
+| `list-alerts`, `read-alert` | sí | no | no |
+| `write-alert`, `create-alert` | sí | no | sí |
+| `deploy` | sí | sí | no (también acepta `.mmb`) |
+
+Códigos de salida: `0` éxito, `1` error, `2` uso incorrecto. Los datos salen por la salida
+estándar en UTF-8; los mensajes y errores, por la salida de error.
+
+## Program units
+
+```
+formstool list   libreria.pll
+formstool read   libreria.pll MI_PAQUETE:BODY cuerpo.sql
+formstool write  libreria.pll MI_PAQUETE cuerpo.sql
+formstool create libreria.pll NUEVA_FUNCION nueva.sql
+```
+
+- `list` muestra nombre y tipo, separados por un tabulador.
+- `read` devuelve el texto sin formatear. Sin archivo de salida, lo escribe en la consola.
+- En `read`, el tipo (`PROCEDURE`, `FUNCTION`, `SPEC` o `BODY`) solo hace falta cuando un paquete
+  tiene spec y body con el mismo nombre.
+- En `write` y `create` el tipo se deduce del código, que debe empezar con `PROCEDURE`,
+  `FUNCTION`, `PACKAGE` o `PACKAGE BODY` (puede haber comentarios antes). El nombre declarado
+  debe coincidir con el indicado.
+- `write` exige que el program unit exista; `create`, que no exista.
+
+Los archivos de código se leen en UTF-8.
+
+## Triggers
+
+La ruta del trigger indica a quién pertenece:
+
+| Ruta                  | Dueño    |
+|-----------------------|----------|
+| `TRIGGER`             | la forma |
+| `BLOQUE.TRIGGER`      | un bloque |
+| `BLOQUE.ITEM.TRIGGER` | un item  |
+
+```
+formstool list-triggers  forma.fmb
+formstool read-trigger   forma.fmb CLIENTES.WHEN-VALIDATE-RECORD validar.sql
+formstool write-trigger  forma.fmb CLIENTES.WHEN-VALIDATE-RECORD validar.sql
+formstool create-trigger forma.fmb CLIENTES.CODIGO.WHEN-VALIDATE-ITEM codigo.sql
+```
+
+Si el trigger hereda su código de otro objeto, `write-trigger` avisa y el código deja de
+heredarse.
+
+## Varios cambios a la vez
+
+`apply` recibe grupos de tres argumentos: operación, objetivo y archivo. La operación puede ser
+`write`, `create`, `write-trigger` o `create-trigger`.
+
+```
+formstool apply forma.fmb write CALCULA_TOTAL total.sql create-trigger WHEN-NEW-FORM-INSTANCE inicio.sql
+```
+
+Aplica todos los cambios, compila una vez y guarda una vez. Si algo falla antes de guardar, no se
+guarda ninguno. Úselo cuando los cambios dependen entre sí y por separado no compilarían.
+
+## Alertas
+
+```
+formstool list-alerts  forma.fmb
+formstool read-alert   forma.fmb AL_CONFIRMA
+formstool write-alert  forma.fmb AL_CONFIRMA "Title=Confirmar" "AlertMessage=¿Desea continuar?"
+formstool create-alert forma.fmb AL_BORRAR CopyFrom=AL_CONFIRMA "AlertMessage=¿Borrar el registro?"
+```
+
+Propiedades que se pueden modificar: `Title`, `AlertMessage`, `AlertStyle`, `Button1Label`,
+`Button2Label`, `Button3Label`, `DefaultAlertButton`, `Comment`, `VisualAttributeName`,
+`ForegroundColor`, `BackColor`, `FillPattern`, `FontName`, `FontSize`, `FontWeight`, `FontStyle`
+y `FontSpacing`.
+
+- Un salto de línea dentro de un valor se escribe `\n`.
+- `FontSize` va en puntos, igual que en Forms Builder.
+- Si un valor de lista no es válido, el error muestra los valores posibles.
+- Estos comandos guardan sin compilar, porque una alerta no tiene PL/SQL.
+
+## Qué pasa al escribir código
+
+1. Si falta una librería adjunta o un objeto subclasificado, se aborta: guardar así dañaría esas
+   referencias.
+2. Se compila todo el PL/SQL del módulo. Si no compila, no se guarda.
+3. Se escribe en una carpeta temporal (`.pu_tmp_*`, junto al módulo) y luego se reemplaza el
+   original.
+
+Las formas se vuelven a abrir para confirmar que cada cambio quedó guardado. Las librerías se
+regeneran con `frmcmp` y se comparan con lo esperado antes de reemplazar el original.
+
+La herramienta **no crea una copia de respaldo** del módulo local ni genera el `.fmx` o `.plx`:
+use control de versiones y `deploy` o Forms para generar el ejecutable.
+
+### Conexión a la base de datos
+
+Para compilar se usa `FORMS_USERID` (`usuario/clave@base`). Si no está definida, se piden los
+datos por consola o en una ventana. La clave no se guarda; el usuario y la base se recuerdan. Si
+se cancela, compila sin conexión, y fallará el código que use tablas o paquetes de la base.
+
+## `deploy`
+
+```
+formstool deploy forma.fmb
+formstool deploy forma.fmb /apps/forms/ventas /apps/forms/compras
+```
+
+Sin carpetas, busca dónde está hoy el ejecutable y pregunta una por una. Con carpetas, despliega
+en todas **sin preguntar**. Si la compilación falla, no toca ningún destino. Antes de reemplazar
+un ejecutable guarda copia en `respaldo/<fecha>/`, dentro de la carpeta de compilación. En
+librerías también copia el `.pll`.
+
+La preparación del servidor está en el [README](../README.md#preparar-el-servidor-para-deploy).
+
+## Extracción completa
+
+Sin comando, el jar extrae todos los `.fmb` y `.pll` de la carpeta actual. Equivale a
+`formstool extraer <carpeta>`.
+
+> **Cuidado:** por cada módulo se usa una carpeta con su mismo nombre (`forma.fmb` → `forma\`) y
+> **se borra todo su contenido** antes de extraer. No guarde nada ahí.
+
+Código PL/SQL, ya formateado para comparar:
+
+| Archivo                             | Contenido            |
+|-------------------------------------|----------------------|
+| `<PROGRAM_UNIT>.sql`                | procedimiento o función |
+| `<PAQUETE>.SPEC.sql`, `<PAQUETE>.BODY.sql` | spec y body de un paquete |
+| `TRIGGER_<TRIGGER>.sql`             | trigger de la forma  |
+| `<BLOQUE>_TRIGGER_<TRIGGER>.sql`    | trigger de un bloque |
+| `<BLOQUE>-<ITEM>_TRIGGER_<TRIGGER>.sql` | trigger de un item |
+
+Módulo completo, con propiedades y código sin formatear: `<módulo>.xml`.
+
+Propiedades, una por línea:
+
+| Extensión | Objeto | Extensión | Objeto |
+|-----------|--------|-----------|--------|
+| `.frmprops` | la forma | `.pllprops` | la librería |
+| `.bl` | bloque | `.it` | item |
+| `.tr` | trigger de la forma | `.bltr` | trigger de bloque |
+| `.pu` | program unit | `.al` | alerta |
+| `.lib` | librería adjunta | `.can` | canvas |
+| `.lov` | lista de valores | `.grp` | record group |
+| `.win` | ventana | `.va` | atributo visual |
+| `.pcl` | clase de propiedades | `.obj` | grupo de objetos |
+| `.par` | parámetro | `.menu` | menú |
+
+Los triggers de item usan `.ittr`. En los paquetes, el tipo también va en el nombre:
+`<PAQUETE>.SPEC.pu` y `<PAQUETE>.BODY.pu`.
+
+Las versiones anteriores escribían spec y body en un solo `<PAQUETE>.sql`. Si tiene carpetas
+extraídas con ellas, vuelva a extraer ambas antes de comparar.
+
+### Errores
+
+Si algo falla en un módulo, el error se escribe en el log y la extracción sigue con los demás. Al
+final termina con código `1`, y `comparar` se detiene sin formatear ni comparar. Para comparar de
+todos modos lo que se haya extraído, use `formstool comparar --sin-extraer`. Tenga en
+cuenta que un módulo que no se pudo abrir conserva los archivos de la extracción anterior.

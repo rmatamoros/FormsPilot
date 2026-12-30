@@ -1,0 +1,19 @@
+# Sesiones y worktrees de Claude Code; los skills del proyecto sí se versionan
+.claude/*
+!.claude/skills/
+
+# Python
+__pycache__/
+
+# Compilación (NetBeans/Ant)
+/build/
+/dist/
+/nbproject/private/
+
+# Logs de fallos de la JVM
+hs_err_pid*.log
+
+# Jars de Oracle y de terceros: cada quien usa los de su instalación (ver README)
+/lib/*
+!/lib/CopyLibs/
+!/lib/nblibraries.properties

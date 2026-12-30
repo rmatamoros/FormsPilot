@@ -1,0 +1,2 @@
+# El ZIP de GitHub no pasa por la conversión de fin de línea de Windows: cmd espera CRLF
+*.bat text eol=crlf
