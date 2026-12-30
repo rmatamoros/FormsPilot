@@ -43,19 +43,18 @@ instalar.bat
 Paso a paso, el instalador:
 
 1. Busca el JDK y le pide confirmarlo.
-2. Copia a `lib/` los dos jars necesarios, o le pregunta dónde están:
+2. Copia a `lib/` el jar necesario, o le pregunta dónde está:
 
    | Archivo              | De dónde sale                                            |
    |----------------------|----------------------------------------------------------|
    | `frmjdapi.jar`       | Oracle Forms: `<ORACLE_HOME>\jlib\frmjdapi.jar`          |
-   | `dbtools-common.jar` | SQL Developer o SQLcl para Java 8, como la versión 19.1 |
 
 3. Compila y crea `dist\OracleFormsPLSQLExtractor.jar`.
 4. Comprueba que el programa arranca y carga la biblioteca de Forms.
 5. Revisa si están `frmcmp`, WinMerge y WinSCP, y ofrece guardar `FORMS_JAVA`.
 
 Para recompilar después de un cambio, sin preguntas: `instalar.bat --si`. También puede abrir la
-carpeta como proyecto en NetBeans, con los dos jars ya en `lib/`.
+carpeta como proyecto en NetBeans, con el jar ya en `lib/`.
 
 Con Claude Code, abra esta carpeta y pida "ayúdame a instalar FormsPilot": el skill
 [instalar-formspilot](.claude/skills/instalar-formspilot/SKILL.md) guía el proceso y ayuda a

@@ -118,7 +118,7 @@ def compilar(jdk):
     if clases.exists():
         shutil.rmtree(str(clases))
     clases.mkdir(parents=True)
-    jars = [LIB / "frmjdapi.jar", LIB / "dbtools-common.jar"]
+    jars = [LIB / "frmjdapi.jar"]
     fuentes = sorted((RAIZ / "src" / "oracleformsplsqlextractor").glob("*.java"))
     ejecutar([jdk / "bin" / ("javac" + EXE), "-encoding", "UTF-8", "-source", "1.8", "-target", "1.8",
               "-Xlint:-options", "-cp", os.pathsep.join(map(str, jars)), "-d", clases] + fuentes,
@@ -174,9 +174,6 @@ def main(argv):
     homes = [os.environ.get("ORACLE_HOME"), r"C:\Oracle\Middleware\Oracle_Home"]
     preparar_jar("frmjdapi.jar", "Oracle Home de Forms, o ruta de frmjdapi.jar",
                  [Path(h) / "jlib" / "frmjdapi.jar" for h in homes if h], version, auto)
-    preparar_jar("dbtools-common.jar", "Carpeta de SQL Developer o SQLcl, o ruta de dbtools-common.jar", [],
-                 version, auto)
-
     print("\n3/5  Compilación")
     compilar(jdk)
     print(f"  Creado {JAR}")
