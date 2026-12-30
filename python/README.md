@@ -49,6 +49,11 @@ original, el archivo se copia sin formatear y se informa el error.
 | `FORMS_JAR`  | `..\dist\OracleFormsPLSQLExtractor.jar`              |
 | `WINMERGE`   | `C:\Program Files\WinMerge\WinMergeU.exe`            |
 
+FormsPilot inicia Java con `-Djavax.accessibility.assistive_technologies=` para evitar
+que proveedores de accesibilidad configurados en el JDK e inexistentes en el equipo
+impidan abrir sus ventanas. Al ejecutar el jar directamente, agrega esa opción antes
+de `-jar`.
+
 La carpeta de trabajo de `comparar` se cambia con `--base` (por defecto
 `C:\temp\PLSQL_BLOCK_TEXT`).
 

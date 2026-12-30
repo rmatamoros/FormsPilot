@@ -15,6 +15,7 @@ from pathlib import Path
 DEFAULT_JAVA = r"C:\Program Files\Java\jdk1.8.0_202\bin\java.exe"
 PROJECT_DIR = Path(__file__).resolve().parents[2]
 DEFAULT_JAR = PROJECT_DIR / "dist" / "OracleFormsPLSQLExtractor.jar"
+JAVA_OPTIONS = ["-Djavax.accessibility.assistive_technologies="]
 
 
 class JarError(Exception):
@@ -38,10 +39,14 @@ def jar_path():
     return jar
 
 
+def _java_cmd():
+    return [java_exe(), *JAVA_OPTIONS, "-jar", str(jar_path())]
+
+
 def run(args, cwd=None):
     """Ejecuta el jar con los argumentos dados; la salida va directo a la consola.
     Devuelve el código de salida del jar."""
-    cmd = [java_exe(), "-jar", str(jar_path())] + list(args)
+    cmd = _java_cmd() + list(args)
     return subprocess.call(cmd, cwd=cwd)
 
 
@@ -67,7 +72,7 @@ def extract_parallel(folders):
     cada carpeta va a <carpeta>_extraccion.log, junto a la carpeta. Devuelve el mayor
     código de salida (0 si todas terminaron bien)."""
     validadas = [_modulos(f) for f in folders]   # valida todo antes de lanzar nada
-    cmd = [java_exe(), "-jar", str(jar_path())]
+    cmd = _java_cmd()
     procesos = []
     inicio = time.monotonic()
     for folder, modulos in validadas:
