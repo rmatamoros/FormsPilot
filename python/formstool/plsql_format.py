@@ -58,7 +58,7 @@ class Tok:
         self.text = text
         self.nl_before = False
         self.nl_after = False
-        self.up = text.upper() if kind == "word" else text
+        self.up = text.upper() if kind in ("word", "bind") else text
         self.unary = False
 
 

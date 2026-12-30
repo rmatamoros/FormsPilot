@@ -46,6 +46,10 @@ class FormatTest(unittest.TestCase):
     def test_no_cambia_tokens(self):
         self.assertEqual(norm_tokens(tokenize(format_src(DEV))), norm_tokens(tokenize(DEV)))
 
+    def test_variables_bind_en_minusculas(self):
+        res = format_src("BEGIN :uno.redondeo := :dos; END;")
+        self.assertIn(":UNO.redondeo", res)
+
     def test_idempotente(self):
         una = format_src(DEV)
         self.assertEqual(format_src(una), una)
