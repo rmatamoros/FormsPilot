@@ -40,16 +40,64 @@ private static final Logger LOG = Logger.getLogger(OracleFormsPLSQLExtractor.cla
             int rc;
             try {
                 rc = ProgramUnitTool.run(args);
-            } finally {
-                try {
-                    Jdapi.shutdown();
-                } catch (Exception e) {
-                    // Algunas versiones de JDAPI fallan si ya está apagado
+            } catch (LinkageError ex) {
+                System.exit(informarFaltaBiblioteca(ex));
+                return;
+            }
+            try {
+                apagarJdapi();
+            } catch (LinkageError ex) {
+                // deploy no usa JDAPI: si terminó bien, no debe fallar por esto.
+                if (!args[0].equalsIgnoreCase("deploy")) {
+                    rc = informarFaltaBiblioteca(ex);
                 }
             }
             System.exit(rc);
         }
 
+        try {
+            extraerCarpetaActual();
+        } catch (LinkageError ex) {
+            System.exit(informarFaltaBiblioteca(ex));
+        }
+        if (huboErrores) {
+            LOG.severe("La extracción terminó con errores: hay módulos incompletos o sin extraer.");
+            System.exit(1);
+        }
+    }
+
+    private static void apagarJdapi() {
+        try {
+            Jdapi.shutdown();
+        } catch (Exception e) {
+            // Algunas versiones de JDAPI fallan si ya está apagado
+        }
+    }
+
+    /**
+     * Explica que falta la biblioteca nativa de Forms y devuelve el código de salida. La primera llamada
+     * a JDAPI falla con UnsatisfiedLinkError y las siguientes con NoClassDefFoundError; cualquier otro
+     * error de carga (por ejemplo, un jar que falta) se deja pasar.
+     */
+    private static int informarFaltaBiblioteca(LinkageError ex) {
+        boolean nativa = String.valueOf(ex.getMessage()).startsWith("Could not initialize class oracle.forms.");
+        for (Throwable t = ex; t != null; t = t.getCause()) {
+            nativa |= t instanceof UnsatisfiedLinkError;
+        }
+        if (!nativa) {
+            throw ex;
+        }
+        // instalar.py busca "UnsatisfiedLinkError" en la salida: el texto de la excepción debe mostrarse.
+        System.err.println(String.join(System.lineSeparator(),
+                "ERROR: Java no pudo cargar la biblioteca nativa de Forms (frmjapi).",
+                "  - Agregue la carpeta bin del Oracle Home de Forms al PATH y abra una consola nueva.",
+                "  - Use un Java de los mismos bits que Forms. El actual es de "
+                        + System.getProperty("sun.arch.data.model", "?") + " bits: " + System.getProperty("java.home"),
+                "Detalle: " + ex));
+        return 1;
+    }
+
+    private static void extraerCarpetaActual() {
         try {
             File curDir = new File(".");
             Path current = curDir.toPath().toAbsolutePath().normalize();
@@ -82,14 +130,10 @@ private static final Logger LOG = Logger.getLogger(OracleFormsPLSQLExtractor.cla
             // Apagar JDAPI una sola vez, al terminar todos los módulos.
             // Si se apaga después de cada módulo, el siguiente open() puede fallar o tumbar la JVM.
             try {
-                Jdapi.shutdown();
-            } catch (Exception e) {
-                // Algunas versiones de JDAPI fallan si ya está apagado
+                apagarJdapi();
+            } catch (NoClassDefFoundError e) {
+                // JDAPI no llegó a cargarse: no debe ocultar el error original, que explica la causa.
             }
-        }
-        if (huboErrores) {
-            LOG.severe("La extracción terminó con errores: hay módulos incompletos o sin extraer.");
-            System.exit(1);
         }
     }
 

@@ -104,6 +104,7 @@ Si la cancela, se compila sin conexión y falla el código que use tablas o paqu
 
 | Mensaje | Qué hacer |
 |---------|-----------|
+| `no pudo cargar la biblioteca nativa de Forms (frmjapi)` | Siga el skill `instalar-formspilot`: falta `<ORACLE_HOME>\bin` en el `PATH`, o Java y Forms no son de los mismos bits |
 | `Hay 2 program units llamados X` | Agregue el tipo en `read`: `X:SPEC` o `X:BODY` |
 | `El código declara X pero el program unit indicado es Y` | Deben coincidir; en `write` el nombre va sin `:BODY` |
 | `No existe` / `Ya existe` | `write` es para lo que existe y `create` para lo nuevo. Confirme el nombre con `list` o `list-triggers` |
