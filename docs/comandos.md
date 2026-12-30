@@ -123,9 +123,8 @@ La clase es `block`, `item`, `window` o `canvas`. Un item se indica como `BLOQUE
   no los de la paleta de Forms Builder: consúltelos ahí antes de escribir.
 - `[solo lectura]` indica que no se puede modificar y `[heredada]`, que el valor viene de otro objeto.
   Al modificar una propiedad heredada, queda sobrescrita en la forma.
-- `inherit-props` hace lo contrario: descarta el valor propio y vuelve al del objeto del que hereda. Si
-  el objeto no hereda de otro, la propiedad puede volver a su valor predeterminado; el comando avisa
-  cuando no queda como heredada.
+- `inherit-props` hace lo contrario: descarta el valor propio y vuelve al del objeto del que hereda.
+  Si la propiedad no queda heredada, el comando aborta y no guarda la forma.
 - No se pueden cambiar el nombre del objeto, porque el PL/SQL que lo usa dejaría de funcionar, ni el
   objeto del que hereda.
 - Los números se muestran y se escriben como los guarda Forms, que puede usar otra escala que Forms

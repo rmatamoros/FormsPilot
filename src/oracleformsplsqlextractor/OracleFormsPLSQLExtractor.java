@@ -9,9 +9,16 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import oracle.forms.jdapi.Block;
@@ -184,10 +191,11 @@ private static final Logger LOG = Logger.getLogger(OracleFormsPLSQLExtractor.cla
             extractTriggersOfForm(forma, formaFolder);
             extractBlockTriggers(forma, formaFolder);
             extractItemTriggers(forma, formaFolder);
-            extractProgramUnits(forma, formaFolder);
+            ProgramUnitExports programUnits = programUnits(forma.getProgramUnits(), fmbFile.getName());
+            extractProgramUnits(programUnits, formaFolder);
 
             // Exportar propiedades
-            exportAllProperties(forma, formaFolder);
+            exportAllProperties(forma, formaFolder, programUnits);
             exportarOtrosObjetos(forma, formaFolder);
 
             // Exportar forma completa a XML
@@ -241,8 +249,9 @@ private static final Logger LOG = Logger.getLogger(OracleFormsPLSQLExtractor.cla
             FileHelper.clearFolderIfExists(libFolder);
             Files.createDirectories(libFolder);
 
-            extractLibraryProgramUnits(libreria, libFolder);
-            exportLibraryProperties(libreria, libFolder);
+            ProgramUnitExports programUnits = programUnits(libreria.getProgramUnits(), pllFile.getName());
+            extractLibraryProgramUnits(programUnits, libFolder);
+            exportLibraryProperties(libreria, libFolder, programUnits);
             exportarOtrosObjetos(libreria, libFolder);
 
             // Exportar librería completa a XML
@@ -364,15 +373,67 @@ private static final Logger LOG = Logger.getLogger(OracleFormsPLSQLExtractor.cla
         return obj.getName();
     }
 
-    private static void extractProgramUnits(FormModule fmd, Path targetFolder) {
-        JdapiIterator pus = fmd.getProgramUnits();
-        if (!pus.hasNext()) {
-            LOG.fine("No hay Program Units en " + fmd.getName());
-            return;
+    private static final class ProgramUnitExports {
+        final List<ProgramUnit> units;
+        final List<String> fileNames;
+
+        ProgramUnitExports(List<ProgramUnit> units, List<String> fileNames) {
+            this.units = units;
+            this.fileNames = fileNames;
         }
-        while (pus.hasNext()) {
-            ProgramUnit pu = (ProgramUnit) pus.next();
-            Path destination = targetFolder.resolve(nombreArchivo(pu) + ".sql");
+    }
+
+    private static ProgramUnitExports programUnits(JdapiIterator iterator, String modulo) {
+        List<ProgramUnit> units = new ArrayList<>();
+        while (iterator != null && iterator.hasNext()) {
+            units.add((ProgramUnit) iterator.next());
+        }
+        if (units.isEmpty()) {
+            LOG.fine("No hay Program Units en " + modulo);
+        }
+
+        Map<String, Integer> counts = new HashMap<>();
+        for (ProgramUnit pu : units) {
+            String base = nombreArchivo(pu).toLowerCase(Locale.ROOT);
+            counts.put(base, counts.getOrDefault(base, 0) + 1);
+        }
+
+        Set<String> assigned = new HashSet<>();
+        List<String> fileNames = new ArrayList<>();
+        boolean duplicates = false;
+        for (ProgramUnit pu : units) {
+            String base = nombreArchivo(pu);
+            if (counts.get(base.toLowerCase(Locale.ROOT)) > 1) {
+                base += "." + nombreTipoProgramUnit(pu);
+                duplicates = true;
+            }
+            String candidate = base;
+            int suffix = 2;
+            while (!assigned.add(candidate.toLowerCase(Locale.ROOT))) {
+                candidate = base + "_" + suffix++;
+            }
+            fileNames.add(candidate);
+        }
+        if (duplicates) {
+            LOG.warning("Hay program units con nombres repetidos en " + modulo
+                    + "; se exportarán en archivos separados con el tipo en el nombre.");
+        }
+        return new ProgramUnitExports(units, fileNames);
+    }
+
+    private static String nombreTipoProgramUnit(ProgramUnit pu) {
+        int tipo = pu.getProgramUnitType();
+        if (tipo == JdapiTypes.PGTY_PROCEDURE_CTID) return "PROCEDURE";
+        if (tipo == JdapiTypes.PGTY_FUNCTION_CTID) return "FUNCTION";
+        if (tipo == JdapiTypes.PGTY_PACKAGESPEC_CTID) return "SPEC";
+        if (tipo == JdapiTypes.PGTY_PACKAGEBODY_CTID) return "BODY";
+        return "TIPO_" + tipo;
+    }
+
+    private static void extractProgramUnits(ProgramUnitExports exports, Path targetFolder) {
+        for (int i = 0; i < exports.units.size(); i++) {
+            ProgramUnit pu = exports.units.get(i);
+            Path destination = targetFolder.resolve(exports.fileNames.get(i) + ".sql");
             writePlsql(destination, pu.getProgramUnitText());
         }
     }
@@ -391,7 +452,7 @@ private static final Logger LOG = Logger.getLogger(OracleFormsPLSQLExtractor.cla
 
     // ---------------------- Extracción de propiedades (genérico) -------------------------
 
-    private static void exportAllProperties(FormModule fmd, Path targetFolder) {
+    private static void exportAllProperties(FormModule fmd, Path targetFolder, ProgramUnitExports programUnits) {
         // Entidades varias: Alerts, AttachedLibraries, Canvases, LOVs, ObjectGroups,
         // ModuleParameters, ProgramUnits, Menus, PropertyClasses, RecordGroups,
         // VisualAttributes, Windows, Blocks, Items, Triggers (form/block/item)
@@ -405,7 +466,7 @@ private static final Logger LOG = Logger.getLogger(OracleFormsPLSQLExtractor.cla
         exportIteratorProperties(fmd.getLOVs(), targetFolder, fmd.getName(), "lov");
         exportIteratorProperties(fmd.getObjectGroups(), targetFolder, fmd.getName(), "obj");
         exportIteratorProperties(fmd.getModuleParameters(), targetFolder, fmd.getName(), "par");
-        exportIteratorProperties(fmd.getProgramUnits(), targetFolder, fmd.getName(), "pu");
+        exportProgramUnitProperties(programUnits, targetFolder);
         exportIteratorProperties(fmd.getMenus(), targetFolder, fmd.getName(), "menu");
         exportIteratorProperties(fmd.getPropertyClasses(), targetFolder, fmd.getName(), "pcl");
         exportIteratorProperties(fmd.getRecordGroups(), targetFolder, fmd.getName(), "grp");
@@ -475,21 +536,22 @@ private static final Logger LOG = Logger.getLogger(OracleFormsPLSQLExtractor.cla
 
     // ---------------------- Extracción de librerías PLL -------------------------
 
-    private static void extractLibraryProgramUnits(PlsqlModule lib, Path targetFolder) {
-        JdapiIterator pus = lib.getProgramUnits();
-        if (!pus.hasNext()) {
-            LOG.fine("No hay Program Units en " + lib.getName());
-            return;
-        }
-        while (pus.hasNext()) {
-            ProgramUnit pu = (ProgramUnit) pus.next();
-            Path destination = targetFolder.resolve(nombreArchivo(pu) + ".sql");
+    private static void extractLibraryProgramUnits(ProgramUnitExports exports, Path targetFolder) {
+        for (int i = 0; i < exports.units.size(); i++) {
+            ProgramUnit pu = exports.units.get(i);
+            Path destination = targetFolder.resolve(exports.fileNames.get(i) + ".sql");
             writePlsql(destination, pu.getProgramUnitText());
         }
     }
 
-    private static void exportLibraryProperties(PlsqlModule lib, Path targetFolder) {
-        exportIteratorProperties(lib.getProgramUnits(), targetFolder, lib.getName(), "pu");
+    private static void exportLibraryProperties(PlsqlModule lib, Path targetFolder, ProgramUnitExports programUnits) {
+        exportProgramUnitProperties(programUnits, targetFolder);
         exportJdapiObjectProperties(lib, targetFolder.resolve(lib.getName() + ".pllprops"));
+    }
+
+    private static void exportProgramUnitProperties(ProgramUnitExports exports, Path targetFolder) {
+        for (int i = 0; i < exports.units.size(); i++) {
+            exportJdapiObjectProperties(exports.units.get(i), targetFolder.resolve(exports.fileNames.get(i) + ".pu"));
+        }
     }
 }
