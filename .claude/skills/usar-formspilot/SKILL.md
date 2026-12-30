@@ -23,6 +23,7 @@ un comando que no aparezca aquí.
 | Leer un objeto | `read`, `read-trigger`, `read-alert` | nada en el módulo |
 | Ver propiedades de un bloque, item, ventana o canvas | `read-props` | nada |
 | Cambiar esas propiedades | `write-props` | el módulo |
+| Devolverlas a su valor heredado | `inherit-props` | el módulo |
 | Saber qué librerías o módulos faltan | `dependencias` | nada |
 | Buscar en todo el código | `extraer <carpeta>` y buscar en los `.sql` | borra y recrea una carpeta por módulo |
 | Cambiar un objeto existente | `write`, `write-trigger`, `write-alert` | el módulo |
@@ -31,7 +32,7 @@ un comando que no aparezca aquí.
 | Comparar dos versiones | `comparar` | carpetas extraídas y `_FMT` |
 | Compilar en el servidor y publicar | `deploy` | el servidor |
 
-Los triggers, las alertas y `read-props`/`write-props` son solo para `.fmb`. Un `.mmb` solo admite `deploy`.
+Los triggers, las alertas y `read-props`, `write-props` e `inherit-props` son solo para `.fmb`. Un `.mmb` solo admite `deploy`.
 
 ## Modificar código
 
@@ -66,7 +67,10 @@ formstool read-props  forma.fmb item CLIENTES.CODIGO
 formstool write-props forma.fmb item CLIENTES.CODIGO "Required=true" "Prompt=Código"
 ```
 
-`write-props` guarda sin compilar: diga que falta compilar la forma. Si la propiedad está `[heredada]`,
+`inherit-props` recibe solo nombres (`inherit-props forma.fmb item CLIENTES.CODIGO Width`) y descarta el
+valor propio: muestre antes a la persona el valor actual. Si avisa que no quedó como heredada, dígaselo.
+
+`write-props` e `inherit-props` guardan sin compilar: diga que falta compilar la forma. Si la propiedad está `[heredada]`,
 pregunte antes si el cambio va en el objeto original. Otros objetos, como LOV o record groups, solo se
 pueden leer con `extraer`.
 

@@ -75,9 +75,9 @@ java -jar OracleFormsPLSQLExtractor.jar read  forma.fmb MI_PROCEDIMIENTO salida.
 java -jar OracleFormsPLSQLExtractor.jar write forma.fmb MI_PROCEDIMIENTO cambio.sql
 ```
 
-`write`, `create`, `apply`, `write-props` y los comandos que escriben triggers y alertas modifican
-el módulo. Trabaje sobre archivos con respaldo o control de versiones. La extracción borra y vuelve
-a crear una carpeta con el nombre de cada módulo.
+`write`, `create`, `apply`, `write-props`, `inherit-props` y los comandos que escriben triggers y
+alertas modifican el módulo. Trabaje sobre archivos con respaldo o control de versiones. La
+extracción borra y vuelve a crear una carpeta con el nombre de cada módulo.
 
 Con Claude Code también puede pedir estas tareas en sus palabras, por ejemplo "cambia este trigger" o
 "compara DEV y PROD": el skill [usar-formspilot](.claude/skills/usar-formspilot/SKILL.md) indica qué
