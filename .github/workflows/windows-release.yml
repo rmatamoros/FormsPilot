@@ -24,14 +24,27 @@ jobs:
         env:
           PYTHONPATH: python
         run: python -m unittest discover -s python/tests
+      - name: Write version resources
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        shell: bash
+        run: python version_exe.py ${RELEASE_TAG:+"$RELEASE_TAG"}
       - name: Install PyInstaller
         run: python -m pip install pyinstaller==6.11.1
       - name: Build formstool.exe
-        run: pyinstaller --clean --onefile --name formstool --paths python formstool_launcher.py
+        run: pyinstaller --clean --onefile --name formstool --paths python --version-file build/version_formstool.txt formstool_launcher.py
       - name: Check formstool.exe
-        run: dist/formstool.exe --help
+        run: dist/formstool.exe --version
       - name: Build FormsPilotInstaller.exe
-        run: pyinstaller --clean --onefile --windowed --name FormsPilotInstaller --paths . --add-binary "dist/formstool.exe;." instalar_gui.py
+        run: pyinstaller --clean --onefile --windowed --name FormsPilotInstaller --paths . --paths python --version-file build/version_FormsPilotInstaller.txt --add-binary "dist/formstool.exe;." --add-data "desinstalar.bat;." instalar_gui.py
+      - name: Check version metadata
+        shell: pwsh
+        run: |
+          $expected = python version_exe.py
+          foreach ($exe in "formstool", "FormsPilotInstaller") {
+            $info = (Get-Item "dist/$exe.exe").VersionInfo
+            if ($info.ProductName -ne "FormsPilot" -or $info.ProductVersion -ne $expected) { throw "Unexpected metadata in $exe.exe" }
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: windows-installer

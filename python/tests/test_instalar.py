@@ -1,4 +1,7 @@
 import contextlib
+import os
+import shutil
+import subprocess
 import io
 import sys
 import tempfile
@@ -10,6 +13,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import instalar
 import instalar_gui
+import version_exe
 
 
 class InstalarTest(unittest.TestCase):
@@ -55,6 +59,40 @@ class InstalarTest(unittest.TestCase):
                 contextlib.redirect_stdout(salida):
             self.assertEqual(instalar.main(["--si"], Path(d)), 0)
         self.assertNotIn("formstool.bat", salida.getvalue())
+
+    def test_recurso_de_version_y_tag(self):
+        for nombre in version_exe.EJECUTABLES:
+            compile(version_exe.recurso(nombre), nombre, "eval")
+            self.assertIn(version_exe.__version__, version_exe.recurso(nombre))
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(version_exe.main(["v0.0.0"]), 1)
+
+    @unittest.skipUnless(os.name == "nt", "requiere cmd")
+    def test_desinstalar_borra_solo_lo_instalado(self):
+        with tempfile.TemporaryDirectory() as d:
+            for ajeno in (False, True):
+                destino = Path(d, "Forms Pilot (x86)")
+                (destino / "lib").mkdir(parents=True)
+                for nombre in ("formstool.exe", "OracleFormsPLSQLExtractor.jar", "FORMS_JAVA.txt",
+                               "FORMS_HOME.txt", "lib/frmjdapi.jar"):
+                    (destino / nombre).touch()
+                if ajeno:
+                    (destino / "mio.fmb").touch()
+                shutil.copy2(str(instalar.RAIZ / "desinstalar.bat"), str(destino))
+                r = subprocess.run(f'cmd.exe /c ""{destino / "desinstalar.bat"}" --si"', cwd=str(destino),
+                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+                self.assertEqual(r.returncode, 0, r.stdout)
+                restantes = [p.name for p in destino.iterdir()] if destino.exists() else None
+                self.assertEqual(restantes, ["mio.fmb"] if ajeno else None)
+
+    @unittest.skipUnless(os.name == "nt", "requiere cmd")
+    def test_desinstalar_no_actua_fuera_de_una_instalacion(self):
+        with tempfile.TemporaryDirectory() as d:
+            Path(d, "formstool.exe").touch()
+            shutil.copy2(str(instalar.RAIZ / "desinstalar.bat"), d)
+            r = subprocess.run(["cmd.exe", "/c", str(Path(d, "desinstalar.bat")), "--si"], stdout=subprocess.PIPE)
+            self.assertEqual(r.returncode, 1)
+            self.assertTrue(Path(d, "formstool.exe").exists())
 
     def test_extrae_fuentes_y_rechaza_rutas_fuera_del_destino(self):
         with tempfile.TemporaryDirectory() as d:

@@ -17,7 +17,11 @@ from tkinter.ttk import Button, Entry, Frame, Label, Progressbar
 
 import instalar
 
-REPO_API = "https://api.github.com/repos/rmatamoros/FormsPilot/releases/latest"
+sys.path.insert(0, str(instalar.RAIZ / "python"))
+from formstool import __version__
+
+REPO_API = f"https://api.github.com/repos/rmatamoros/FormsPilot/releases/tags/v{__version__}"
+CLAVE_DESINSTALAR = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\FormsPilot"
 JAR_NAME = "OracleFormsPLSQLExtractor.jar"
 
 
@@ -61,6 +65,30 @@ def extraer_fuentes(archivo, destino):
     return raices[0]
 
 
+def recurso(nombre):
+    """Archivo incluido en el instalador empaquetado o, sin empaquetar, junto a este script."""
+    return Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent)) / nombre
+
+
+def registrar_desinstalador(destino):
+    """Agrega FormsPilot a «Aplicaciones instaladas» de Windows, solo para el usuario actual."""
+    import winreg
+    valores = {
+        "DisplayName": "FormsPilot",
+        "DisplayVersion": __version__,
+        "Publisher": "rmatamoros",
+        "InstallLocation": str(destino),
+        "DisplayIcon": str(destino / "formstool.exe"),
+        "UninstallString": f'cmd.exe /c ""{destino / "desinstalar.bat"}""',
+        "URLInfoAbout": "https://github.com/rmatamoros/FormsPilot",
+    }
+    with winreg.CreateKey(winreg.HKEY_CURRENT_USER, CLAVE_DESINSTALAR) as clave:
+        for nombre, valor in valores.items():
+            winreg.SetValueEx(clave, nombre, 0, winreg.REG_SZ, valor)
+        for nombre in ("NoModify", "NoRepair"):
+            winreg.SetValueEx(clave, nombre, 0, winreg.REG_DWORD, 1)
+
+
 def instalar_en(jdk, oracle_home, destino, informar):
     if os.name != "nt":
         raise instalar.InstalarError("El instalador gráfico solo funciona en Windows.")
@@ -80,7 +108,7 @@ def instalar_en(jdk, oracle_home, destino, informar):
     entorno["ORACLE_HOME"] = str(oracle_home)
     entorno["PATH"] = str(oracle_home / "bin") + os.pathsep + str(jdk / "bin") + os.pathsep + entorno.get("PATH", "")
 
-    informar("Descargando fuentes de la última versión publicada en GitHub...")
+    informar(f"Descargando de GitHub las fuentes de la versión {__version__}...")
     with tempfile.TemporaryDirectory(prefix="formspilot-") as temporal:
         temp = Path(temporal)
         archive = descargar_fuentes(temp)
@@ -98,7 +126,7 @@ def instalar_en(jdk, oracle_home, destino, informar):
         if result:
             raise instalar.InstalarError("La compilación o verificación falló.")
 
-        formstool = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent)) / "formstool.exe"
+        formstool = recurso("formstool.exe")
         if not formstool.is_file():
             raise instalar.InstalarError("El instalador no incluye formstool.exe.")
         jar_compilado = source_root / "dist" / JAR_NAME
@@ -113,13 +141,19 @@ def instalar_en(jdk, oracle_home, destino, informar):
         shutil.copy2(str(formstool), str(destino / "formstool.exe"))
         (destino / "FORMS_JAVA.txt").write_text(str(java), encoding="utf-8")
         (destino / "FORMS_HOME.txt").write_text(str(oracle_home), encoding="utf-8")
+        shutil.copy2(str(recurso("desinstalar.bat")), str(destino / "desinstalar.bat"))
+    try:
+        registrar_desinstalador(destino)
+    except OSError as error:
+        informar(f"AVISO: no se pudo agregar a Aplicaciones instaladas ({error}). "
+                 "Para desinstalar, ejecute desinstalar.bat.")
     informar(f"Instalación lista. Use {destino / 'formstool.exe'}, o agregue esa carpeta al PATH.")
 
 
 class InstaladorGrafico:
     def __init__(self):
         self.root = Tk()
-        self.root.title("Instalar FormsPilot")
+        self.root.title(f"Instalar FormsPilot {__version__}")
         self.root.resizable(False, False)
         self.mensajes = queue.Queue()
         self.registro = []
@@ -143,7 +177,8 @@ class InstaladorGrafico:
             Button(contenedor, text="Examinar...", command=lambda e=entrada: self._examinar(e)).grid(
                 row=fila, column=2)
             self.rutas[nombre] = entrada
-        self.estado = Label(contenedor, text="Se descargará la última versión publicada. Se requiere conexión a Internet.")
+        self.estado = Label(contenedor, text="Se descargarán las fuentes desde GitHub. FormsPilot se agregará a "
+                                             "Aplicaciones instaladas de Windows.")
         self.estado.grid(row=3, column=0, columnspan=3, sticky="w", pady=(12, 4))
         self.progreso = Progressbar(contenedor, mode="indeterminate", length=480)
         self.progreso.grid(row=4, column=0, columnspan=3, sticky="ew", pady=4)

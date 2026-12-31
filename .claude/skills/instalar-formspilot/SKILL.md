@@ -31,6 +31,7 @@ recompilación. Responda en el idioma de la persona.
 4. **Compruebe con una copia** de un módulo, nunca con el original:
    Use `formstool.exe list <copia.fmb>` en la instalación gráfica, o
    `python\formstool.bat list <copia.fmb>` desde el repositorio. Debe mostrar los program units.
+   Para desinstalar la versión gráfica: **Aplicaciones instaladas** o `desinstalar.bat` en su carpeta.
 5. **Informe** qué quedó funcionando, qué programas opcionales faltan y qué no se probó.
 
 La instalación está completa cuando el instalador termina correctamente **y** funciona el paso 4.
