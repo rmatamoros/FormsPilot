@@ -22,6 +22,17 @@ El proyecto tiene dos partes: `OracleFormsPLSQLExtractor.jar` (Java, en `src/`),
 escribe los módulos, y [`formstool`](python/README.md) (Python, en `python/`), que lo usa para
 extraer, formatear y comparar.
 
+## Versiones probadas
+
+| Componente | Versión probada |
+|------------|-----------------|
+| Oracle Forms | 12c (12.2.1.4), 64 bits |
+| JDK | 8 (1.8.0_202), 64 bits |
+| Sistema | Windows 11 |
+
+Otras versiones de Forms pueden funcionar, pero no se han probado. Si usa una, cuente el resultado en
+[Issues](https://github.com/rmatamoros/fmbPilot/issues).
+
 ## Instalar
 
 Este repositorio **no incluye software de Oracle**. El instalador lo toma de sus propias
@@ -143,6 +154,11 @@ con los permisos mínimos.
 Los ejecutables todavía no están firmados; se prepara la solicitud a SignPath Foundation. La
 [política de firma](docs/politica-de-firma.md) indica qué se firmará, quiénes son los responsables, a
 qué se conecta el programa y qué cambia en el equipo.
+
+## Seguridad
+
+Para reportar una vulnerabilidad en privado o comprobar la procedencia del instalador, vea
+[SECURITY.md](SECURITY.md).
 
 ## Licencia
 
