@@ -23,7 +23,7 @@ Los errores que no afectan la seguridad van en
 
 ## Comprobar el instalador
 
-A partir de la primera versión posterior a la 1.2.0, cada `fmbPilotInstaller.exe` tendrá una
+A partir de la versión 1.3.0, cada `fmbPilotInstaller.exe` tiene una
 certificación de procedencia de GitHub, que demuestra que lo construyó el workflow de este
 repositorio. Con [GitHub CLI](https://cli.github.com/), en la carpeta de la descarga:
 

@@ -117,6 +117,11 @@ formstool write pedidos.fmb CALCULA_TOTAL cambio.sql</pre>
 formstool write-props pedidos.fmb item PEDIDOS.CLIENTE &quot;Required=true&quot;</pre>
         </div>
         <div>
+          <div><h3>Leer menús y librerías de objetos</h3><p>Muestra y extrae el código de los <code>.mmb</code> y <code>.olb</code>, incluido el que está dentro de los grupos de objetos. Solo lectura.</p></div>
+          <pre>formstool list menu.mmb
+formstool read clases.olb GRUPO_BARRA.KEY-EXIT</pre>
+        </div>
+        <div>
           <div><h3>Desplegar en un servidor Linux</h3><p>Sube el módulo por WinSCP, lo compila con sus scripts y copia el ejecutable. Antes guarda un respaldo del anterior.</p></div>
           <pre>formstool deploy pedidos.fmb</pre>
         </div>
