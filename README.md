@@ -60,7 +60,7 @@ Para desinstalar, use **Aplicaciones instaladas** de Windows o ejecute `desinsta
 de instalación. Solo borra los archivos que copió el instalador.
 
 Para publicar una versión, actualice `__version__` en `python/formstool/__init__.py` y use el tag
-correspondiente, por ejemplo `v1.2.0`; si no coinciden, el workflow falla.
+correspondiente, por ejemplo `v1.3.0`; si no coinciden, el workflow falla.
 El instalador se construye y adjunta automáticamente al publicar una versión. Después de
 publicarla, espere a que termine el workflow de Windows para que aparezca `fmbPilotInstaller.exe`
 entre sus assets. Publíquela como versión normal: el workflow no procesa las preliminares

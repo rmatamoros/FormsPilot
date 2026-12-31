@@ -1,7 +1,7 @@
 """Genera en build/ los recursos de versión que PyInstaller incrusta en los ejecutables.
 
 La versión se define solo en python/formstool/__init__.py. Con un argumento comprueba, además,
-que el tag del release corresponda a esa versión:  python version_exe.py v1.2.0
+que el tag del release corresponda a esa versión:  python version_exe.py v1.3.0
 """
 import sys
 from pathlib import Path

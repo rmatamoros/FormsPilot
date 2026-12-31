@@ -117,6 +117,11 @@ formstool write orders.fmb CALC_TOTAL change.sql</pre>
 formstool write-props orders.fmb item ORDERS.CUSTOMER &quot;Required=true&quot;</pre>
         </div>
         <div>
+          <div><h3>Read menus and object libraries</h3><p>Lists and extracts the code in <code>.mmb</code> and <code>.olb</code> files, including code inside object groups. Read only.</p></div>
+          <pre>formstool list menu.mmb
+formstool read classes.olb TOOLBAR_GROUP.KEY-EXIT</pre>
+        </div>
+        <div>
           <div><h3>Deploy to a Linux server</h3><p>Uploads the module with WinSCP, compiles it with your scripts and copies the executable. It backs up the previous one first.</p></div>
           <pre>formstool deploy orders.fmb</pre>
         </div>
