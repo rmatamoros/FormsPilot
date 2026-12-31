@@ -18,6 +18,9 @@ Los ejemplos usan `formstool`, que pasa estos comandos tal cual al jar. Es lo mi
 | `write-props`, `inherit-props` | sí | no | sí |
 | `deploy` | sí | sí | no (también acepta `.mmb`) |
 
+Los menús (`.mmb`) y las librerías de objetos (`.olb`) **solo se pueden leer**: con `list`, `read` y la
+[extracción completa](#extracción-completa). `dependencias` acepta también `.mmb`.
+
 Códigos de salida: `0` éxito, `1` error, `2` uso incorrecto. Los datos salen por la salida
 estándar en UTF-8; los mensajes y errores, por la salida de error.
 
@@ -40,6 +43,21 @@ formstool create libreria.pll NUEVA_FUNCION nueva.sql
 - `write` exige que el program unit exista; `create`, que no exista.
 
 Los archivos de código se leen en UTF-8.
+
+## Menús y librerías de objetos
+
+```
+formstool list menu.mmb
+formstool read menu.mmb PRINCIPAL.SALIR
+formstool list clases.olb
+formstool read clases.olb GRUPO_BARRA.KEY-EXIT salida.sql
+```
+
+- `list` muestra todo el código, con su nombre completo y su tipo: `PROCEDURE`, `FUNCTION`, `SPEC`, `BODY`,
+  `TRIGGER`, `MENUITEM` (código de un item de menú) o `STARTUP` (código de inicio del menú).
+- En `read` use el nombre completo que muestra `list`: `MENÚ.ITEM` en un menú y `GRUPO.OBJETO` en una
+  librería de objetos. Si dos códigos se llaman igual, agregue el tipo, por ejemplo `AYUDA:TRIGGER`.
+- En una librería de objetos se incluye el código de los objetos que están dentro de los grupos.
 
 ## Dependencias
 
@@ -171,11 +189,12 @@ La preparación del servidor está en el [README](../README.md#preparar-el-servi
 
 ## Extracción completa
 
-Sin comando, el jar extrae todos los `.fmb` y `.pll` de la carpeta actual. Equivale a
+Sin comando, el jar extrae todos los `.fmb`, `.pll`, `.mmb` y `.olb` de la carpeta actual. Equivale a
 `formstool extraer <carpeta>`.
 
 > **Cuidado:** por cada módulo se usa una carpeta con su mismo nombre (`forma.fmb` → `forma\`) y
-> **se borra todo su contenido** antes de extraer. No guarde nada ahí.
+> **se borra todo su contenido** antes de extraer. No guarde nada ahí. En menús y librerías de objetos la
+> carpeta lleva el tipo: `menu.mmb` → `menu_mmb\` y `clases.olb` → `clases_olb\`.
 
 Código PL/SQL, ya formateado para comparar:
 
@@ -231,6 +250,17 @@ antes de comparar.
 
 Las versiones anteriores escribían spec y body en un solo `<PAQUETE>.sql`. Si tiene carpetas
 extraídas con ellas, vuelva a extraer ambas antes de comparar.
+
+### Menús y librerías de objetos
+
+| Archivo | Contenido |
+|---------|-----------|
+| `<NOMBRE COMPLETO>.<TIPO>.sql` | cada código que muestra `list`, por ejemplo `PRINCIPAL.SALIR.MENUITEM.sql` |
+| `<MENÚ>.MenuModule.<clase>.props` | menús con sus items, program units y librerías adjuntas de un `.mmb` |
+| `<OBJETO>.<clase>.props` | cada objeto de un `.olb`, con lo que contiene |
+| `<LIBRERÍA>.ObjectLibrary.ObjectLibraryTab.props` | pestañas de un `.olb` y los objetos de cada una |
+| `<MÓDULO>.mmbprops`, `<MÓDULO>.olbprops` | propiedades del módulo |
+| `<módulo>.xml` | módulo completo |
 
 ### Errores
 

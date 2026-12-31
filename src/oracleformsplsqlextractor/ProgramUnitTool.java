@@ -36,6 +36,8 @@ import oracle.forms.jdapi.JdapiException;
 import oracle.forms.jdapi.JdapiIterator;
 import oracle.forms.jdapi.JdapiModule;
 import oracle.forms.jdapi.JdapiTypes;
+import oracle.forms.jdapi.MenuModule;
+import oracle.forms.jdapi.ObjectLibrary;
 import oracle.forms.jdapi.PlsqlModule;
 import oracle.forms.jdapi.ProgramUnit;
 
@@ -75,8 +77,10 @@ final class ProgramUnitTool {
 
     private static final String USO = String.join(System.lineSeparator(),
             "Uso:",
-            "  list   <módulo>                        lista los program units (nombre y tipo)",
-            "  read   <módulo> <PU[:TIPO]> [archivo]  texto crudo del program unit",
+            "  list   <módulo>                        lista los program units (nombre y tipo); en .mmb y .olb,",
+            "                                         todo el código: también triggers e items de menú",
+            "  read   <módulo> <PU[:TIPO]> [archivo]  texto crudo del program unit; en .mmb y .olb, <PU> es el",
+            "                                         nombre que muestra list, p. ej. MENU.ITEM o GRUPO.OBJETO",
             "  write  <módulo> <PU> <archivo.sql>     reemplaza el texto, compila y guarda",
             "  create <módulo> <PU> <archivo.sql>     crea el program unit, compila y guarda",
             "  dependencias <módulo>                  librerías adjuntas y módulos de los que hereda, y dónde están",
@@ -117,12 +121,15 @@ final class ProgramUnitTool {
             "            requiere FORMS_DEPLOY_SITE (sitio guardado de WinSCP) y FORMS_DEPLOY_DIR",
             "            (carpeta de compilación del servidor, con compilaf.sh, compilal.sh y compilam.sh)",
             "  <módulo>  archivo .fmb o .pll (escribir en .pll requiere frmcmp en el PATH)",
+            "            list y read también aceptan menús .mmb y librerías de objetos .olb, solo para lectura;",
+            "            dependencias acepta .mmb",
             "  TIPO      PROCEDURE, FUNCTION, SPEC o BODY; solo hace falta en read cuando",
-            "            un paquete tiene spec y body con el mismo nombre",
+            "            un paquete tiene spec y body con el mismo nombre (en .mmb y .olb también",
+            "            TRIGGER, MENUITEM o STARTUP)",
             "  " + ENV_USERID + "  variable de entorno usuario/clave@base para compilar con base de datos;",
             "            si no está definida, write/create piden los datos (consola o ventana)",
             "",
-            "Sin argumentos: extrae todos los .fmb y .pll de la carpeta actual.");
+            "Sin argumentos: extrae todos los .fmb, .pll, .mmb y .olb de la carpeta actual.");
 
     /** Primera palabra clave y nombre con que empieza el texto de un program unit. */
     private static final Pattern ENCABEZADO = Pattern.compile(
@@ -239,9 +246,17 @@ final class ProgramUnitTool {
     // ---------------------- Comandos -------------------------
 
     private static void list(String modulo) throws ToolException {
-        JdapiModule m = abrir(rutaModulo(modulo));
+        Path ruta = rutaLectura(modulo, ".fmb", ".pll", ".mmb", ".olb");
+        JdapiModule m = abrir(ruta);
         try {
             PrintStream out = salidaUtf8();
+            if (esSoloLectura(ruta)) {
+                for (ModuleCode.Pieza p : piezas(m)) {
+                    out.println(p.ruta + "\t" + p.tipo);
+                }
+                out.flush();
+                return;
+            }
             for (ProgramUnit pu : programUnits(m)) {
                 out.println(pu.getName() + "\t" + nombreTipo(pu.getProgramUnitType()));
             }
@@ -256,7 +271,7 @@ final class ProgramUnitTool {
      * donde se encontró cada uno. Devuelve 1 si falta alguno o si no se pudo consultar todo.
      */
     private static int dependencias(String modulo) throws ToolException {
-        Path ruta = rutaModulo(modulo);
+        Path ruta = rutaLectura(modulo, ".fmb", ".pll", ".mmb");
         // Que falte una dependencia no debe impedir abrir el módulo: es justo lo que se quiere averiguar.
         Jdapi.setFailLibraryLoad(false);
         Jdapi.setFailSubclassLoad(false);
@@ -280,7 +295,7 @@ final class ProgramUnitTool {
         boolean completo = true;
         Set<String> filas = new LinkedHashSet<>();
         int faltan = 0;
-        if (esForma(ruta)) {
+        if (!tieneExtension(ruta, ".pll")) {
             try {
                 String[] origenes = Jdapi.getSubclassingDependencies(ruta.toString());
                 for (String o : origenes == null ? new String[0] : origenes) {
@@ -298,6 +313,7 @@ final class ProgramUnitTool {
             try {
                 JdapiIterator it = m instanceof FormModule
                         ? ((FormModule) m).getAttachedLibraries()
+                        : m instanceof MenuModule ? ((MenuModule) m).getAttachedLibraries()
                         : ((PlsqlModule) m).getAttachedLibraries();
                 while (it != null && it.hasNext()) {
                     AttachedLibrary al = (AttachedLibrary) it.next();
@@ -389,6 +405,11 @@ final class ProgramUnitTool {
     }
 
     private static void read(String modulo, String puArg, Path destino) throws ToolException, IOException {
+        Path ruta = rutaLectura(modulo, ".fmb", ".pll", ".mmb", ".olb");
+        if (esSoloLectura(ruta)) {
+            readPieza(ruta, puArg, destino);
+            return;
+        }
         String nombre = puArg;
         Integer tipo = null;
         int sep = puArg.lastIndexOf(':');
@@ -397,7 +418,7 @@ final class ProgramUnitTool {
             tipo = tipoDesdeNombre(puArg.substring(sep + 1));
         }
 
-        JdapiModule m = abrir(rutaModulo(modulo));
+        JdapiModule m = abrir(ruta);
         try {
             List<ProgramUnit> encontrados = buscar(m, nombre, tipo);
             if (encontrados.isEmpty()) {
@@ -408,18 +429,49 @@ final class ProgramUnitTool {
                         + " (" + describir(encontrados) + "). Indique el tipo, por ejemplo " + nombre + ":BODY");
             }
             String texto = encontrados.get(0).getProgramUnitText();
-            if (texto == null) {
-                texto = "";
-            }
-            if (destino != null) {
-                FileHelper.writeStringToFile(destino, texto);
-            } else {
-                PrintStream out = salidaUtf8();
-                out.print(texto);
-                out.flush();
-            }
+            escribirTexto(texto == null ? "" : texto, destino);
         } finally {
             destruir(m);
+        }
+    }
+
+    /** read en un menú o una librería de objetos: el código se busca por la ruta que muestra list. */
+    private static void readPieza(Path ruta, String objetivo, Path destino) throws ToolException, IOException {
+        int sep = objetivo.lastIndexOf(':');
+        String nombre = sep > 0 ? objetivo.substring(0, sep) : objetivo;
+        String tipo = sep > 0 ? objetivo.substring(sep + 1) : null;
+        JdapiModule m = abrir(ruta);
+        try {
+            List<ModuleCode.Pieza> encontradas = new ArrayList<>();
+            StringBuilder tipos = new StringBuilder();
+            for (ModuleCode.Pieza p : piezas(m)) {
+                if (p.ruta.equalsIgnoreCase(nombre) && (tipo == null || p.tipo.equalsIgnoreCase(tipo))) {
+                    encontradas.add(p);
+                    tipos.append(tipos.length() == 0 ? "" : ", ").append(p.tipo);
+                }
+            }
+            if (encontradas.isEmpty()) {
+                throw new ToolException("No existe " + objetivo + " en " + ruta.getFileName()
+                        + ". Use el nombre completo que muestra list.");
+            }
+            if (encontradas.size() > 1) {
+                throw new ToolException("Hay " + encontradas.size() + " códigos llamados " + nombre + " (" + tipos
+                        + "). " + (tipo == null ? "Indique el tipo, por ejemplo " + nombre + ":" + encontradas.get(0).tipo
+                        : "Use extraer para obtenerlos en archivos separados."));
+            }
+            escribirTexto(encontradas.get(0).texto, destino);
+        } finally {
+            destruir(m);
+        }
+    }
+
+    private static void escribirTexto(String texto, Path destino) throws IOException {
+        if (destino != null) {
+            FileHelper.writeStringToFile(destino, texto);
+        } else {
+            PrintStream out = salidaUtf8();
+            out.print(texto);
+            out.flush();
         }
     }
 
@@ -1817,23 +1869,52 @@ final class ProgramUnitTool {
     // ---------------------- Módulos y program units -------------------------
 
     private static Path rutaModulo(String modulo) throws ToolException {
-        Path ruta = Paths.get(modulo).toAbsolutePath().normalize();
-        if (!Files.isRegularFile(ruta)) {
-            throw new ToolException("No existe el módulo: " + ruta);
-        }
-        String n = ruta.getFileName().toString().toLowerCase(Locale.ROOT);
-        if (!n.endsWith(".fmb") && !n.endsWith(".pll")) {
-            throw new ToolException("El módulo debe ser .fmb o .pll: " + ruta.getFileName());
+        Path ruta = rutaLectura(modulo, ".fmb", ".pll", ".mmb", ".olb");
+        if (esSoloLectura(ruta)) {
+            throw new ToolException("Este comando no admite .mmb ni .olb, que solo se pueden leer con list, read y extraer: "
+                    + ruta.getFileName());
         }
         return ruta;
     }
 
+    private static Path rutaLectura(String modulo, String... extensiones) throws ToolException {
+        Path ruta = Paths.get(modulo).toAbsolutePath().normalize();
+        if (!Files.isRegularFile(ruta)) {
+            throw new ToolException("No existe el módulo: " + ruta);
+        }
+        for (String e : extensiones) {
+            if (tieneExtension(ruta, e)) {
+                return ruta;
+            }
+        }
+        throw new ToolException("El módulo debe ser " + String.join(", ", extensiones) + ": " + ruta.getFileName());
+    }
+
+    private static boolean tieneExtension(Path ruta, String extension) {
+        return ruta.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(extension);
+    }
+
+    /** Menús y librerías de objetos: se pueden leer, pero no modificar. */
+    private static boolean esSoloLectura(Path ruta) {
+        return tieneExtension(ruta, ".mmb") || tieneExtension(ruta, ".olb");
+    }
+
+    private static List<ModuleCode.Pieza> piezas(JdapiModule m) {
+        return m instanceof MenuModule ? ModuleCode.deMenu((MenuModule) m) : ModuleCode.deLibreria((ObjectLibrary) m);
+    }
+
     private static boolean esForma(Path ruta) {
-        return ruta.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".fmb");
+        return tieneExtension(ruta, ".fmb");
     }
 
     private static JdapiModule abrir(Path ruta) throws ToolException {
         try {
+            if (tieneExtension(ruta, ".mmb")) {
+                return MenuModule.open(ruta.toString());
+            }
+            if (tieneExtension(ruta, ".olb")) {
+                return ObjectLibrary.open(ruta.toString());
+            }
             return esForma(ruta) ? FormModule.open(ruta.toString()) : PlsqlModule.open(ruta.toString());
         } catch (JdapiException ex) {
             throw new ToolException("No se pudo abrir " + ruta + ": " + ex.getMessage()
@@ -1885,7 +1966,7 @@ final class ProgramUnitTool {
 
     // ---------------------- Tipos -------------------------
 
-    private static String nombreTipo(int tipo) {
+    static String nombreTipo(int tipo) {
         if (tipo == JdapiTypes.PGTY_PROCEDURE_CTID) return "PROCEDURE";
         if (tipo == JdapiTypes.PGTY_FUNCTION_CTID) return "FUNCTION";
         if (tipo == JdapiTypes.PGTY_PACKAGESPEC_CTID) return "SPEC";

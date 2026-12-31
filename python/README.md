@@ -1,7 +1,7 @@
 # formstool
 
 Herramienta en Python para trabajar con Oracle Forms sin abrir Forms Builder.
-Todo lo que lee o escribe `.fmb` / `.pll` lo hace `OracleFormsPLSQLExtractor.jar`
+Todo lo que lee o escribe módulos de Forms lo hace `OracleFormsPLSQLExtractor.jar`
 (JDAPI solo existe para Java); Python se encarga del flujo: extraer, formatear el
 PL/SQL y comparar en WinMerge.
 

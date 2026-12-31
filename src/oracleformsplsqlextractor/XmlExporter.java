@@ -16,7 +16,7 @@ import javax.xml.stream.XMLStreamWriter;
 import oracle.forms.jdapi.*;
 
 /**
- * Exporta módulos de Oracle Forms (.pll y .fmb) a XML usando JDAPI.
+ * Exporta módulos de Oracle Forms (.pll, .fmb, .mmb y .olb) a XML usando JDAPI.
  *
  * El convertidor oficial (Forms2XML / frmf2xml) no soporta librerías .pll,
  * por eso el XML se construye recorriendo el modelo de objetos de JDAPI.
@@ -106,6 +106,44 @@ public class XmlExporter {
                     x.list(item.getTriggers(), "Trigger");
                     x.otrosHijos(item, "Trigger");
                     x.end();
+                }
+                x.end();
+            }
+            x.end();
+        });
+    }
+
+    /** Exporta un menú .mmb completo a un archivo XML. */
+    static void exportMenu(MenuModule menu, String fileName, Path destino) throws IOException {
+        write(destino, x -> {
+            x.start("Module");
+            x.attr("type", "MMB");
+            x.attr("name", menu.getName());
+            x.attr("file", fileName);
+            x.properties(menu);
+            x.otrosHijos(menu);
+            x.end();
+        });
+    }
+
+    /** Exporta una librería de objetos .olb completa a un archivo XML, con los objetos de cada pestaña. */
+    static void exportObjectLibrary(ObjectLibrary lib, String fileName, Path destino) throws IOException {
+        write(destino, x -> {
+            x.start("Module");
+            x.attr("type", "OLB");
+            x.attr("name", lib.getName());
+            x.attr("file", fileName);
+            x.properties(lib);
+            JdapiIterator tabs = lib.getObjectLibraryTabs();
+            while (tabs != null && tabs.hasNext()) {
+                ObjectLibraryTab tab = (ObjectLibraryTab) tabs.next();
+                x.start("ObjectLibraryTab");
+                x.attr("name", tab.getName());
+                x.properties(tab);
+                JdapiIterator objetos = tab.getTabObjects();
+                while (objetos != null && objetos.hasNext()) {
+                    JdapiObject obj = (JdapiObject) objetos.next();
+                    x.objeto(obj, ChildObjects.clase(obj));
                 }
                 x.end();
             }
