@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>fmbPilot: command-line tools for Oracle Forms</title>
+  <meta name="description" content="Extract, compare and edit the PL/SQL in Oracle Forms modules (.fmb and .pll) from the command line, without opening Forms Builder.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="fmbPilot: command-line tools for Oracle Forms">
+  <meta property="og:description" content="Extract, compare and edit the PL/SQL in Oracle Forms modules (.fmb and .pll) from the command line, without opening Forms Builder.">
+  <meta property="og:url" content="https://rmatamoros.github.io/fmbPilot/en/">
+  <link rel="canonical" href="https://rmatamoros.github.io/fmbPilot/en/">
+  <link rel="alternate" hreflang="es" href="https://rmatamoros.github.io/fmbPilot/">
+  <link rel="alternate" hreflang="en" href="https://rmatamoros.github.io/fmbPilot/en/">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='2' fill='%2317344a'/%3E%3Cpath d='M3 4h10M6 8h7M6 12h7' stroke='%23ffe07a' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../estilo.css">
+  <script src="../navegador.js" defer></script>
+</head>
+<body>
+  <a class="saltar" href="#contenido">Skip to content</a>
+  <header class="barra">
+    <div class="ancho">
+      <a class="marca" href="./">fmbPilot</a>
+      <nav aria-label="Main"><a href="#tareas">What it does</a><a href="#instalar">Install</a><a href="https://github.com/rmatamoros/fmbPilot/blob/main/docs/comandos.md">Commands (Spanish)</a><a href="https://github.com/rmatamoros/fmbPilot">GitHub</a><a href="../" lang="es" hreflang="es">Español</a></nav>
+    </div>
+  </header>
+
+  <main id="contenido">
+    <div class="portada">
+      <div class="ancho">
+        <h1>Read and change the code in your forms without opening Forms Builder</h1>
+        <p class="entrada">fmbPilot works with Oracle Forms modules, <code>.fmb</code> and <code>.pll</code>, from the command line. It writes the PL/SQL to text files so you can search, compare and version it, and saves your changes back to the module.</p>
+        <div class="acciones">
+          <a class="boton" href="https://github.com/rmatamoros/fmbPilot/releases/latest/download/fmbPilotInstaller.exe">Download the installer</a>
+          <a href="https://github.com/rmatamoros/fmbPilot">View the code on GitHub</a>
+          <span>Free and open source. For Windows. Program messages and documentation are in Spanish.</span>
+        </div>
+        <div class="navegador">
+          <div class="cuerpo">
+            <div class="arbol" role="group" aria-label="Objects in a sample module">
+              <span>orders.fmb</span>
+              <ul>
+              <li><span>Triggers</span><ul><li><button type="button" aria-controls="t1" aria-pressed="false">WHEN-NEW-FORM-INSTANCE</button></li><li><button type="button" aria-controls="t2" aria-pressed="false">ORDERS.CUSTOMER.WHEN-VALIDATE-ITEM</button></li></ul></li>
+              <li><span>Alerts</span><ul><li><button type="button" aria-controls="a1" aria-pressed="false">AL_CONFIRM</button></li></ul></li>
+              <li><span>Items</span><ul><li><button type="button" aria-controls="i1" aria-pressed="false">ORDERS.CUSTOMER</button></li></ul></li>
+              <li><span>Program units</span><ul><li><button type="button" aria-controls="p1" aria-pressed="true">CALC_TOTAL</button></li></ul></li>
+              <li><span>Dependencies</span><ul><li><button type="button" aria-controls="d1" aria-pressed="false">Attached libraries</button></li></ul></li>
+              </ul>
+            </div>
+            <div class="salida" aria-live="polite">
+            <div id="t1" hidden><pre class="orden">formstool read-trigger orders.fmb WHEN-NEW-FORM-INSTANCE</pre><pre>BEGIN
+  WINDOW_TITLE(&#x27;Orders&#x27;);
+  GO_BLOCK(&#x27;ORDERS&#x27;);
+  EXECUTE_QUERY;
+END;</pre></div>
+            <div id="t2" hidden><pre class="orden">formstool read-trigger orders.fmb ORDERS.CUSTOMER.WHEN-VALIDATE-ITEM</pre><pre>IF NOT CUSTOMER_ACTIVE(:ORDERS.CUSTOMER) THEN
+  MESSAGE(&#x27;This customer is inactive.&#x27;);
+  RAISE FORM_TRIGGER_FAILURE;
+END IF;</pre></div>
+            <div id="a1" hidden><pre class="orden">formstool read-alert orders.fmb AL_CONFIRM</pre><pre>Name = AL_CONFIRM
+Title = Confirm
+AlertMessage = Save this order?
+AlertStyle = Caution
+Button1Label = Yes
+Button2Label = No</pre></div>
+            <div id="i1" hidden><pre class="orden">formstool read-props orders.fmb item ORDERS.CUSTOMER Required Prompt</pre><pre>Required = true
+Prompt = Customer</pre></div>
+            <div id="p1"><pre class="orden">formstool read orders.fmb CALC_TOTAL</pre><pre>FUNCTION CALC_TOTAL(p_subtotal NUMBER) RETURN NUMBER IS
+BEGIN
+  RETURN ROUND(p_subtotal * (1 + :PARAMETER.TAX), 2);
+END;</pre></div>
+            <div id="d1" hidden><pre class="orden">formstool dependencias orders.fmb</pre><pre>LIBRERIA	utilities	C:\forms\libs\utilities.pll
+LIBRERIA	printing	NO ENCONTRADO</pre></div>
+            </div>
+          </div>
+          <p class="estado">Made-up example. These commands only read: the module does not change.</p>
+        </div>
+      </div>
+    </div>
+
+    <section class="ancho dos">
+      <div>
+        <h2>See what changed between development and production</h2>
+        <p><code>comparar</code> extracts two folders of modules, gives the code the same formatting and opens them in WinMerge.</p>
+        <p>Because the formatting is uniform, letter case and indentation do not show up as differences. You only see real changes.</p>
+        <pre><code>formstool comparar DEV PROD</code></pre>
+      </div>
+      <table class="diferencia" aria-label="Differences in CALC_TOTAL between DEV and PROD">
+        <thead><tr><th scope="col">DEV</th><th scope="col">PROD</th></tr></thead>
+        <tbody>
+            <tr><td>FUNCTION CALC_TOTAL(</td><td>FUNCTION CALC_TOTAL(</td></tr>
+            <tr><td>  p_subtotal NUMBER</td><td>  p_subtotal NUMBER</td></tr>
+            <tr><td>) RETURN NUMBER IS</td><td>) RETURN NUMBER IS</td></tr>
+            <tr><td>BEGIN</td><td>BEGIN</td></tr>
+            <tr class="solo"><td>  CHECK_TAX;</td><td></td></tr>
+            <tr class="cambio"><td>  RETURN ROUND(p_subtotal * 1.13, 2);</td><td>  RETURN p_subtotal * 1.13;</td></tr>
+            <tr><td>END;</td><td>END;</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="ancho" id="tareas">
+      <h2>What you can do with it</h2>
+      <div class="tareas">
+        <div>
+          <div><h3>Search every form</h3><p>Extracts each program unit and trigger to its own text file, ready to search or keep in Git.</p></div>
+          <pre>formstool extraer C:\work\DEV</pre>
+        </div>
+        <div>
+          <div><h3>Change code</h3><p>Saves the change, compiles, and reopens the module to check it. If it does not compile, nothing is modified.</p></div>
+          <pre>formstool read  orders.fmb CALC_TOTAL change.sql
+formstool write orders.fmb CALC_TOTAL change.sql</pre>
+        </div>
+        <div>
+          <div><h3>Adjust alerts and properties</h3><p>Changes messages, titles, labels and other properties without going through the property palette.</p></div>
+          <pre>formstool write-alert orders.fmb AL_CONFIRM &quot;Title=Confirm&quot;
+formstool write-props orders.fmb item ORDERS.CUSTOMER &quot;Required=true&quot;</pre>
+        </div>
+        <div>
+          <div><h3>Deploy to a Linux server</h3><p>Uploads the module with WinSCP, compiles it with your scripts and copies the executable. It backs up the previous one first.</p></div>
+          <pre>formstool deploy orders.fmb</pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="ancho dos" id="instalar">
+      <div>
+        <h2>Install</h2>
+        <h3>You need</h3>
+        <ul class="requisitos">
+          <li>Windows, and Internet access during installation</li>
+          <li>Oracle Forms installed, under your own license</li>
+          <li>JDK 8 with the same bitness as Forms (32 or 64)</li>
+          <li>WinMerge for <code>comparar</code> and WinSCP for <code>deploy</code>, if you plan to use them</li>
+        </ul>
+      </div>
+      <div>
+        <ol class="pasos">
+          <li><p>Download <code>fmbPilotInstaller.exe</code> and run it.</p></li>
+          <li><p>Choose the JDK, Oracle Forms and installation folders.</p></li>
+          <li><p>In that folder, try it on a copy of a module:</p><pre>formstool.exe list C:\work\orders.fmb</pre></li>
+        </ol>
+        <p>You do not need Python or any <code>PATH</code> changes. To remove it, use Installed apps in Windows.</p>
+      </div>
+    </section>
+
+    <div class="avisos">
+      <div class="ancho">
+        <h2>Before you start</h2>
+        <div class="lista">
+          <div><h3>Work on copies</h3><p>Commands that write change the module you name, and do not create a backup.</p></div><div><h3>Windows may show a warning</h3><p>The installer is not signed yet. Download it only from GitHub and, if your antivirus flags it as a threat, do not open it and <a href="https://github.com/rmatamoros/fmbPilot/issues">report it</a>.</p></div><div><h3>No Oracle software included</h3><p>The installer uses the library from your own Forms installation. Do not redistribute the installed folder.</p></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="ancho">
+    <ul><li><a href="https://github.com/rmatamoros/fmbPilot/blob/main/docs/comandos.md">Command reference (Spanish)</a></li><li><a href="https://github.com/rmatamoros/fmbPilot/issues">Report a problem</a></li><li><a href="https://github.com/rmatamoros/fmbPilot/blob/main/docs/politica-de-firma.md">Signing and privacy (Spanish)</a></li><li><a href="https://github.com/rmatamoros/fmbPilot/blob/main/LICENSE">Apache License 2.0</a></li></ul>
+    <p>fmbPilot was called FormsPilot up to version 1.1.0. It is an independent project, not affiliated with or endorsed by Oracle. Oracle and Java are registered trademarks of Oracle and/or its affiliates.</p>
+  </footer>
+</body>
+</html>

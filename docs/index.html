@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>fmbPilot: herramientas para Oracle Forms</title>
+  <meta name="description" content="Extraiga, compare y modifique el PL/SQL de módulos de Oracle Forms (.fmb y .pll) desde la línea de comandos, sin abrir Forms Builder.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="fmbPilot: herramientas para Oracle Forms">
+  <meta property="og:description" content="Extraiga, compare y modifique el PL/SQL de módulos de Oracle Forms (.fmb y .pll) desde la línea de comandos, sin abrir Forms Builder.">
+  <meta property="og:url" content="https://rmatamoros.github.io/fmbPilot/">
+  <link rel="canonical" href="https://rmatamoros.github.io/fmbPilot/">
+  <link rel="alternate" hreflang="es" href="https://rmatamoros.github.io/fmbPilot/">
+  <link rel="alternate" hreflang="en" href="https://rmatamoros.github.io/fmbPilot/en/">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='2' fill='%2317344a'/%3E%3Cpath d='M3 4h10M6 8h7M6 12h7' stroke='%23ffe07a' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="estilo.css">
+  <script src="navegador.js" defer></script>
+</head>
+<body>
+  <a class="saltar" href="#contenido">Ir al contenido</a>
+  <header class="barra">
+    <div class="ancho">
+      <a class="marca" href="./">fmbPilot</a>
+      <nav aria-label="Principal"><a href="#tareas">Qué hace</a><a href="#instalar">Instalar</a><a href="https://github.com/rmatamoros/fmbPilot/blob/main/docs/comandos.md">Comandos</a><a href="https://github.com/rmatamoros/fmbPilot">GitHub</a><a href="en/" lang="en" hreflang="en">English</a></nav>
+    </div>
+  </header>
+
+  <main id="contenido">
+    <div class="portada">
+      <div class="ancho">
+        <h1>Lea y cambie el código de sus formas sin abrir Forms Builder</h1>
+        <p class="entrada">fmbPilot trabaja con módulos de Oracle Forms, <code>.fmb</code> y <code>.pll</code>, desde la línea de comandos. Saca el PL/SQL a archivos de texto para buscarlo, compararlo y versionarlo, y guarda sus cambios en el módulo.</p>
+        <div class="acciones">
+          <a class="boton" href="https://github.com/rmatamoros/fmbPilot/releases/latest/download/fmbPilotInstaller.exe">Descargar el instalador</a>
+          <a href="https://github.com/rmatamoros/fmbPilot">Ver el código en GitHub</a>
+          <span>Gratis y de código abierto. Para Windows.</span>
+        </div>
+        <div class="navegador">
+          <div class="cuerpo">
+            <div class="arbol" role="group" aria-label="Objetos de un módulo de ejemplo">
+              <span>pedidos.fmb</span>
+              <ul>
+              <li><span>Triggers</span><ul><li><button type="button" aria-controls="t1" aria-pressed="false">WHEN-NEW-FORM-INSTANCE</button></li><li><button type="button" aria-controls="t2" aria-pressed="false">PEDIDOS.CLIENTE.WHEN-VALIDATE-ITEM</button></li></ul></li>
+              <li><span>Alertas</span><ul><li><button type="button" aria-controls="a1" aria-pressed="false">AL_CONFIRMA</button></li></ul></li>
+              <li><span>Items</span><ul><li><button type="button" aria-controls="i1" aria-pressed="false">PEDIDOS.CLIENTE</button></li></ul></li>
+              <li><span>Program units</span><ul><li><button type="button" aria-controls="p1" aria-pressed="true">CALCULA_TOTAL</button></li></ul></li>
+              <li><span>Dependencias</span><ul><li><button type="button" aria-controls="d1" aria-pressed="false">Librerías adjuntas</button></li></ul></li>
+              </ul>
+            </div>
+            <div class="salida" aria-live="polite">
+            <div id="t1" hidden><pre class="orden">formstool read-trigger pedidos.fmb WHEN-NEW-FORM-INSTANCE</pre><pre>BEGIN
+  TITULO_VENTANA(&#x27;Pedidos&#x27;);
+  GO_BLOCK(&#x27;PEDIDOS&#x27;);
+  EXECUTE_QUERY;
+END;</pre></div>
+            <div id="t2" hidden><pre class="orden">formstool read-trigger pedidos.fmb PEDIDOS.CLIENTE.WHEN-VALIDATE-ITEM</pre><pre>IF NOT CLIENTE_ACTIVO(:PEDIDOS.CLIENTE) THEN
+  MESSAGE(&#x27;El cliente está inactivo.&#x27;);
+  RAISE FORM_TRIGGER_FAILURE;
+END IF;</pre></div>
+            <div id="a1" hidden><pre class="orden">formstool read-alert pedidos.fmb AL_CONFIRMA</pre><pre>Name = AL_CONFIRMA
+Title = Confirmar
+AlertMessage = ¿Desea guardar el pedido?
+AlertStyle = Caution
+Button1Label = Sí
+Button2Label = No</pre></div>
+            <div id="i1" hidden><pre class="orden">formstool read-props pedidos.fmb item PEDIDOS.CLIENTE Required Prompt</pre><pre>Required = true
+Prompt = Cliente</pre></div>
+            <div id="p1"><pre class="orden">formstool read pedidos.fmb CALCULA_TOTAL</pre><pre>FUNCTION CALCULA_TOTAL(p_subtotal NUMBER) RETURN NUMBER IS
+BEGIN
+  RETURN ROUND(p_subtotal * (1 + :PARAMETER.IVA), 2);
+END;</pre></div>
+            <div id="d1" hidden><pre class="orden">formstool dependencias pedidos.fmb</pre><pre>LIBRERIA	utilidades	C:\forms\libs\utilidades.pll
+LIBRERIA	impresion	NO ENCONTRADO</pre></div>
+            </div>
+          </div>
+          <p class="estado">Ejemplo inventado. Estos comandos solo leen: el módulo no cambia.</p>
+        </div>
+      </div>
+    </div>
+
+    <section class="ancho dos">
+      <div>
+        <h2>Vea qué cambió entre desarrollo y producción</h2>
+        <p><code>comparar</code> extrae dos carpetas de módulos, da el mismo formato al código y las abre en WinMerge.</p>
+        <p>Como el formato es uniforme, las mayúsculas y la sangría no aparecen como diferencias. Solo ve los cambios reales.</p>
+        <pre><code>formstool comparar DEV PROD</code></pre>
+      </div>
+      <table class="diferencia" aria-label="Diferencias de CALCULA_TOTAL entre DEV y PROD">
+        <thead><tr><th scope="col">DEV</th><th scope="col">PROD</th></tr></thead>
+        <tbody>
+            <tr><td>FUNCTION CALCULA_TOTAL(</td><td>FUNCTION CALCULA_TOTAL(</td></tr>
+            <tr><td>  p_subtotal NUMBER</td><td>  p_subtotal NUMBER</td></tr>
+            <tr><td>) RETURN NUMBER IS</td><td>) RETURN NUMBER IS</td></tr>
+            <tr><td>BEGIN</td><td>BEGIN</td></tr>
+            <tr class="solo"><td>  VALIDA_IVA;</td><td></td></tr>
+            <tr class="cambio"><td>  RETURN ROUND(p_subtotal * 1.13, 2);</td><td>  RETURN p_subtotal * 1.13;</td></tr>
+            <tr><td>END;</td><td>END;</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="ancho" id="tareas">
+      <h2>Tareas que resuelve</h2>
+      <div class="tareas">
+        <div>
+          <div><h3>Buscar en todas las formas</h3><p>Extrae cada program unit y trigger a su propio archivo de texto, listo para buscar o guardar en Git.</p></div>
+          <pre>formstool extraer C:\trabajo\DEV</pre>
+        </div>
+        <div>
+          <div><h3>Cambiar código</h3><p>Guarda el cambio, compila y vuelve a abrir el módulo para comprobarlo. Si no compila, no modifica nada.</p></div>
+          <pre>formstool read  pedidos.fmb CALCULA_TOTAL cambio.sql
+formstool write pedidos.fmb CALCULA_TOTAL cambio.sql</pre>
+        </div>
+        <div>
+          <div><h3>Ajustar alertas y propiedades</h3><p>Cambia mensajes, títulos, etiquetas y otras propiedades sin recorrer la paleta.</p></div>
+          <pre>formstool write-alert pedidos.fmb AL_CONFIRMA &quot;Title=Confirmar&quot;
+formstool write-props pedidos.fmb item PEDIDOS.CLIENTE &quot;Required=true&quot;</pre>
+        </div>
+        <div>
+          <div><h3>Desplegar en un servidor Linux</h3><p>Sube el módulo por WinSCP, lo compila con sus scripts y copia el ejecutable. Antes guarda un respaldo del anterior.</p></div>
+          <pre>formstool deploy pedidos.fmb</pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="ancho dos" id="instalar">
+      <div>
+        <h2>Instalar</h2>
+        <h3>Necesita</h3>
+        <ul class="requisitos">
+          <li>Windows e Internet durante la instalación</li>
+          <li>Oracle Forms instalado, con su propia licencia</li>
+          <li>JDK 8 de los mismos bits que Forms (32 o 64)</li>
+          <li>WinMerge para <code>comparar</code> y WinSCP para <code>deploy</code>, si los va a usar</li>
+        </ul>
+      </div>
+      <div>
+        <ol class="pasos">
+          <li><p>Descargue <code>fmbPilotInstaller.exe</code> y ejecútelo.</p></li>
+          <li><p>Indique las carpetas del JDK, de Oracle Forms y de instalación.</p></li>
+          <li><p>En esa carpeta, pruebe con una copia de un módulo:</p><pre>formstool.exe list C:\trabajo\pedidos.fmb</pre></li>
+        </ol>
+        <p>No necesita Python ni cambiar el <code>PATH</code>. Para quitarlo, use Aplicaciones instaladas de Windows.</p>
+      </div>
+    </section>
+
+    <div class="avisos">
+      <div class="ancho">
+        <h2>Antes de empezar</h2>
+        <div class="lista">
+          <div><h3>Trabaje con copias</h3><p>Los comandos que escriben cambian el módulo que indique y no crean un respaldo.</p></div><div><h3>Windows puede mostrar una advertencia</h3><p>El instalador todavía no está firmado. Descárguelo solo desde GitHub y, si el antivirus lo marca como amenaza, no lo abra y <a href="https://github.com/rmatamoros/fmbPilot/issues">repórtelo</a>.</p></div><div><h3>No incluye software de Oracle</h3><p>El instalador usa la biblioteca de su propia instalación de Forms. No redistribuya la carpeta instalada.</p></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="ancho">
+    <ul><li><a href="https://github.com/rmatamoros/fmbPilot/blob/main/docs/comandos.md">Referencia de comandos</a></li><li><a href="https://github.com/rmatamoros/fmbPilot/issues">Reportar un problema</a></li><li><a href="https://github.com/rmatamoros/fmbPilot/blob/main/docs/politica-de-firma.md">Firma y privacidad</a></li><li><a href="https://github.com/rmatamoros/fmbPilot/blob/main/LICENSE">Licencia Apache 2.0</a></li></ul>
+    <p>fmbPilot se llamó FormsPilot hasta la versión 1.1.0. Es un proyecto independiente, sin afiliación ni respaldo de Oracle. Oracle y Java son marcas registradas de Oracle y/o sus filiales.</p>
+  </footer>
+</body>
+</html>
