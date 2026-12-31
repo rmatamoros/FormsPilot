@@ -89,7 +89,7 @@ def parser():
         description="Herramienta para Oracle Forms: extrae con OracleFormsPLSQLExtractor.jar, "
                     "formatea el PL/SQL y compara en WinMerge. Cualquier otro comando "
                     "(list, read, write, create, apply, deploy, ...) se pasa al jar.")
-    p.add_argument("--version", action="version", version=f"FormsPilot {__version__}")
+    p.add_argument("--version", action="version", version=f"fmbPilot {__version__}")
     sub = p.add_subparsers(dest="comando", required=True)
 
     c = sub.add_parser("comparar", help="extrae dos carpetas, las formatea y abre WinMerge")

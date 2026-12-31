@@ -35,20 +35,20 @@ jobs:
         run: pyinstaller --clean --onefile --name formstool --paths python --version-file build/version_formstool.txt formstool_launcher.py
       - name: Check formstool.exe
         run: dist/formstool.exe --version
-      - name: Build FormsPilotInstaller.exe
-        run: pyinstaller --clean --onefile --windowed --name FormsPilotInstaller --paths . --paths python --version-file build/version_FormsPilotInstaller.txt --add-binary "dist/formstool.exe;." --add-data "desinstalar.bat;." instalar_gui.py
+      - name: Build fmbPilotInstaller.exe
+        run: pyinstaller --clean --onefile --windowed --name fmbPilotInstaller --paths . --paths python --version-file build/version_fmbPilotInstaller.txt --add-binary "dist/formstool.exe;." --add-data "desinstalar.bat;." instalar_gui.py
       - name: Check version metadata
         shell: pwsh
         run: |
           $expected = python version_exe.py
-          foreach ($exe in "formstool", "FormsPilotInstaller") {
+          foreach ($exe in "formstool", "fmbPilotInstaller") {
             $info = (Get-Item "dist/$exe.exe").VersionInfo
-            if ($info.ProductName -ne "FormsPilot" -or $info.ProductVersion -ne $expected) { throw "Unexpected metadata in $exe.exe" }
+            if ($info.ProductName -ne "fmbPilot" -or $info.ProductVersion -ne $expected) { throw "Unexpected metadata in $exe.exe" }
           }
       - uses: actions/upload-artifact@v4
         with:
           name: windows-installer
-          path: dist/FormsPilotInstaller.exe
+          path: dist/fmbPilotInstaller.exe
           if-no-files-found: error
 
   publish:
@@ -67,4 +67,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
-        run: gh release upload "$RELEASE_TAG" dist/FormsPilotInstaller.exe --clobber
+        run: gh release upload "$RELEASE_TAG" dist/fmbPilotInstaller.exe --clobber

@@ -71,7 +71,7 @@ class InstalarTest(unittest.TestCase):
     def test_desinstalar_borra_solo_lo_instalado(self):
         with tempfile.TemporaryDirectory() as d:
             for ajeno in (False, True):
-                destino = Path(d, "Forms Pilot (x86)")
+                destino = Path(d, "fmb Pilot (x86)")
                 (destino / "lib").mkdir(parents=True)
                 for nombre in ("formstool.exe", "OracleFormsPLSQLExtractor.jar", "FORMS_JAVA.txt",
                                "FORMS_HOME.txt", "lib/frmjdapi.jar"):
@@ -94,15 +94,32 @@ class InstalarTest(unittest.TestCase):
             self.assertEqual(r.returncode, 1)
             self.assertTrue(Path(d, "formstool.exe").exists())
 
+    @unittest.skipUnless(os.name == "nt", "requiere el registro de Windows")
+    def test_actualizar_reemplaza_solo_la_entrada_anterior_de_la_misma_carpeta(self):
+        import winreg
+        base = r"Software\fmbPilot-pruebas-" + str(os.getpid())
+        nueva, anterior = base + r"\nueva", base + r"\anterior"
+        self.addCleanup(winreg.DeleteKey, winreg.HKEY_CURRENT_USER, base)
+        self.addCleanup(winreg.DeleteKey, winreg.HKEY_CURRENT_USER, nueva)
+        with patch.multiple(instalar_gui, CLAVE_DESINSTALAR=nueva, CLAVE_ANTERIOR=anterior):
+            with winreg.CreateKey(winreg.HKEY_CURRENT_USER, anterior) as clave:
+                winreg.SetValueEx(clave, "InstallLocation", 0, winreg.REG_SZ, r"C:\Forms\Pilot")
+            self.assertEqual(instalar_gui.carpeta_por_defecto(), r"C:\Forms\Pilot")
+            instalar_gui.registrar_desinstalador(Path(r"C:\otra"))
+            self.assertEqual(instalar_gui.carpeta_registrada(anterior), r"C:\Forms\Pilot")
+            instalar_gui.registrar_desinstalador(Path(r"c:\forms\pilot"))
+            self.assertIsNone(instalar_gui.carpeta_registrada(anterior))
+            self.assertEqual(instalar_gui.carpeta_por_defecto(), r"c:\forms\pilot")
+
     def test_extrae_fuentes_y_rechaza_rutas_fuera_del_destino(self):
         with tempfile.TemporaryDirectory() as d:
             base = Path(d)
             archive = base / "fuentes.zip"
             with zipfile.ZipFile(str(archive), "w") as z:
-                z.writestr("FormsPilot/src/oracleformsplsqlextractor/Example.java", "class Example {}")
-                z.writestr("FormsPilot/instalar.py", "")
+                z.writestr("fmbPilot/src/oracleformsplsqlextractor/Example.java", "class Example {}")
+                z.writestr("fmbPilot/instalar.py", "")
             root = instalar_gui.extraer_fuentes(archive, base / "extraido")
-            self.assertEqual(root, (base / "extraido" / "FormsPilot").resolve())
+            self.assertEqual(root, (base / "extraido" / "fmbPilot").resolve())
 
             zip_travesia = base / "travesia.zip"
             with zipfile.ZipFile(str(zip_travesia), "w") as z:

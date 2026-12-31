@@ -1,7 +1,7 @@
 """Genera en build/ los recursos de versión que PyInstaller incrusta en los ejecutables.
 
 La versión se define solo en python/formstool/__init__.py. Con un argumento comprueba, además,
-que el tag del release corresponda a esa versión:  python version_exe.py v1.1.0
+que el tag del release corresponda a esa versión:  python version_exe.py v1.2.0
 """
 import sys
 from pathlib import Path
@@ -12,7 +12,7 @@ from formstool import __version__
 
 EJECUTABLES = {
     "formstool": "Herramienta de línea de comandos para Oracle Forms",
-    "FormsPilotInstaller": "Instalador de FormsPilot",
+    "fmbPilotInstaller": "Instalador de fmbPilot",
 }
 PLANTILLA = """VSVersionInfo(
   ffi=FixedFileInfo(filevers={numeros}, prodvers={numeros}),
@@ -24,7 +24,7 @@ PLANTILLA = """VSVersionInfo(
       StringStruct('InternalName', {nombre!r}),
       StringStruct('LegalCopyright', 'Copyright 2026 rmatamoros. Apache License 2.0'),
       StringStruct('OriginalFilename', {archivo!r}),
-      StringStruct('ProductName', 'FormsPilot'),
+      StringStruct('ProductName', 'fmbPilot'),
       StringStruct('ProductVersion', {version!r})])]),
     VarFileInfo([VarStruct('Translation', [0x0C0A, 1200])])
   ]

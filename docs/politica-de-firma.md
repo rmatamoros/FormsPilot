@@ -1,6 +1,6 @@
 # Política de firma de código
 
-> **English:** code signing policy for FormsPilot. Releases are not signed yet; an application to
+> **English:** code signing policy for fmbPilot. Releases are not signed yet; an application to
 > SignPath Foundation is being prepared. See the privacy statement below.
 
 **Estado:** los ejecutables publicados todavía no están firmados. Se prepara la solicitud a
@@ -10,11 +10,11 @@ abierto. Esta página se actualizará cuando se apruebe.
 ## Qué se firmará
 
 Solo los ejecutables construidos con el código de este repositorio por el workflow
-[Windows installer](../.github/workflows/windows-release.yml): `FormsPilotInstaller.exe` y el
+[Windows installer](../.github/workflows/windows-release.yml): `fmbPilotInstaller.exe` y el
 `formstool.exe` que incluye. No se firmarán archivos construidos en equipos personales ni software
-de Oracle, que FormsPilot no distribuye.
+de Oracle, que fmbPilot no distribuye.
 
-Cada ejecutable indica el producto (`FormsPilot`) y su versión, que debe coincidir con el tag del
+Cada ejecutable indica el producto (`fmbPilot`) y su versión, que debe coincidir con el tag del
 release.
 
 ## Responsables
@@ -33,7 +33,7 @@ responsables deben usar verificación en dos pasos en GitHub y en SignPath.
 This program will not transfer any information to other networked systems unless specifically
 requested by the user or the person installing or operating it.
 
-FormsPilot no recopila datos de uso. Solo se conecta a la red en estos casos:
+fmbPilot no recopila datos de uso. Solo se conecta a la red en estos casos:
 
 - **Al instalar:** descarga de GitHub las fuentes de la versión. GitHub recibe los datos habituales
   de una descarga, como la dirección IP, según su
@@ -43,11 +43,11 @@ FormsPilot no recopila datos de uso. Solo se conecta a la red en estos casos:
 
 ## Cambios en el equipo
 
-El instalador copia los archivos en la carpeta elegida y agrega FormsPilot a **Aplicaciones
+El instalador copia los archivos en la carpeta elegida y agrega fmbPilot a **Aplicaciones
 instaladas** de Windows, para el usuario actual. No modifica el `PATH` ni otras variables de entorno.
 Para quitarlo, use esa lista o ejecute `desinstalar.bat` en la carpeta de instalación.
 
 ## Reportar un problema
 
 Si cree que un ejecutable incumple esta política, abra un
-[issue](https://github.com/rmatamoros/FormsPilot/issues).
+[issue](https://github.com/rmatamoros/fmbPilot/issues).
