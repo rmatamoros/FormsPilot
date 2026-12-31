@@ -1,11 +1,11 @@
 ---
-name: instalar-formspilot
-description: Use when someone wants to install, set up, build or recompile FormsPilot on Windows, or when instalar.bat, instalar.py or formstool fails with a missing JDK or frmjdapi.jar, UnsatisfiedLinkError, frmjapi, frmcmp or FORMS_JAVA error. También para "instalar", "compilar" o "no arranca".
+name: instalar-fmbpilot
+description: Use when someone wants to install, set up, build or recompile fmbPilot on Windows, or when instalar.bat, instalar.py or formstool fails with a missing JDK or frmjdapi.jar, UnsatisfiedLinkError, frmjapi, frmcmp or FORMS_JAVA error. También para "instalar", "compilar" o "no arranca".
 ---
 
-# Instalar FormsPilot
+# Instalar fmbPilot
 
-El instalador gráfico `FormsPilotInstaller.exe` (en los assets de una versión publicada) descarga
+El instalador gráfico `fmbPilotInstaller.exe` (en los assets de una versión publicada) descarga
 las fuentes de esa versión, copia el jar de Oracle de la instalación local, compila y elimina la
 copia temporal de fuentes. `instalar.py`/`instalar.bat` siguen disponibles para desarrollo y
 recompilación. Responda en el idioma de la persona.
@@ -24,7 +24,7 @@ recompilación. Responda en el idioma de la persona.
    | `frmjdapi.jar` | `<ORACLE_HOME>\jlib\` |
    Si no encuentra algo, pregunte la ruta.
 3. **Ejecute el instalador.**
-   - Si está disponible, la persona ejecuta `FormsPilotInstaller.exe` y selecciona JDK, Oracle Home
+   - Si está disponible, la persona ejecuta `fmbPilotInstaller.exe` y selecciona JDK, Oracle Home
      y carpeta destino. Compruebe los mensajes de la bitácora.
    - Para instalar o recompilar desde el repositorio, use `instalar.bat`; requiere Python 3.8+.
      Sin interacción, copie el jar a `lib\` y use `python instalar.py --si`.

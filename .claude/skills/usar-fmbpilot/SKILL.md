@@ -1,15 +1,15 @@
 ---
-name: usar-formspilot
-description: Use when someone wants to read, search, extract, change, compare or deploy the PL/SQL, triggers, program units, alerts or object properties of an Oracle Forms module (.fmb, .pll, .mmb) with FormsPilot or formstool, or when one of those commands fails. También para "extraer la forma", "modificar un trigger", "cambiar una propiedad", "comparar DEV y PROD", "desplegar" o "compilar en el servidor". Para instalar o recompilar la herramienta use instalar-formspilot.
+name: usar-fmbpilot
+description: Use when someone wants to read, search, extract, change, compare or deploy the PL/SQL, triggers, program units, alerts or object properties of an Oracle Forms module (.fmb, .pll, .mmb) with fmbPilot or formstool, or when one of those commands fails. También para "extraer la forma", "modificar un trigger", "cambiar una propiedad", "comparar DEV y PROD", "desplegar" o "compilar en el servidor". Para instalar o recompilar la herramienta use instalar-fmbpilot.
 ---
 
-# Usar FormsPilot
+# Usar fmbPilot
 
 `formstool` lee y escribe módulos de Oracle Forms sin abrir Forms Builder. Requiere Windows con Forms
 instalado. Responda en el idioma de la persona.
 
 Los ejemplos escriben `formstool`; si no está en el `PATH`, use la ruta de `python\formstool.bat` de
-este repositorio. Si el programa no arranca, siga el skill `instalar-formspilot`.
+este repositorio. Si el programa no arranca, siga el skill `instalar-fmbpilot`.
 
 La sintaxis completa está en [docs/comandos.md](../../../docs/comandos.md) y, para `comparar`,
 `extraer` y `formatear`, en [python/README.md](../../../python/README.md). Consúltelas antes de usar
@@ -109,7 +109,7 @@ Si la cancela, se compila sin conexión y falla el código que use tablas o paqu
 
 | Mensaje | Qué hacer |
 |---------|-----------|
-| `no pudo cargar la biblioteca nativa de Forms (frmjapi)` | Siga el skill `instalar-formspilot`: falta `<ORACLE_HOME>\bin` en el `PATH`, o Java y Forms no son de los mismos bits |
+| `no pudo cargar la biblioteca nativa de Forms (frmjapi)` | Siga el skill `instalar-fmbpilot`: falta `<ORACLE_HOME>\bin` en el `PATH`, o Java y Forms no son de los mismos bits |
 | `Hay 2 program units llamados X` | Agregue el tipo en `read`: `X:SPEC` o `X:BODY` |
 | `El código declara X pero el program unit indicado es Y` | Deben coincidir; en `write` el nombre va sin `:BODY` |
 | `No existe` / `Ya existe` | `write` es para lo que existe y `create` para lo nuevo. Confirme el nombre con `list` o `list-triggers` |

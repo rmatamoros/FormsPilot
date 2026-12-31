@@ -1,4 +1,4 @@
-"""Instalador gráfico de FormsPilot para Windows."""
+"""Instalador gráfico de fmbPilot para Windows."""
 import contextlib
 import io
 import json
@@ -20,8 +20,10 @@ import instalar
 sys.path.insert(0, str(instalar.RAIZ / "python"))
 from formstool import __version__
 
-REPO_API = f"https://api.github.com/repos/rmatamoros/FormsPilot/releases/tags/v{__version__}"
-CLAVE_DESINSTALAR = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\FormsPilot"
+REPO_API = f"https://api.github.com/repos/rmatamoros/fmbPilot/releases/tags/v{__version__}"
+CLAVE_DESINSTALAR = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\fmbPilot"
+# Nombre del proyecto hasta la versión 1.1.0.
+CLAVE_ANTERIOR = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\FormsPilot"
 JAR_NAME = "OracleFormsPLSQLExtractor.jar"
 
 
@@ -40,7 +42,7 @@ class _QueueWriter(io.TextIOBase):
 
 
 def descargar_fuentes(destino):
-    request = urllib.request.Request(REPO_API, headers={"User-Agent": "FormsPilot-Installer"})
+    request = urllib.request.Request(REPO_API, headers={"User-Agent": "fmbPilot-Installer"})
     with urllib.request.urlopen(request, timeout=30) as response:
         release = json.loads(response.read().decode("utf-8"))
     with urllib.request.urlopen(release["zipball_url"], timeout=60) as response:
@@ -70,23 +72,45 @@ def recurso(nombre):
     return Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent)) / nombre
 
 
+def carpeta_registrada(clave):
+    """Carpeta de la instalación registrada en Windows con esa clave, o None."""
+    if os.name != "nt":
+        return None
+    import winreg
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, clave) as abierta:
+            return winreg.QueryValueEx(abierta, "InstallLocation")[0] or None
+    except OSError:
+        return None
+
+
+def carpeta_por_defecto():
+    """La instalación existente, para actualizarla, o una carpeta nueva del usuario."""
+    return (carpeta_registrada(CLAVE_DESINSTALAR) or carpeta_registrada(CLAVE_ANTERIOR)
+            or os.path.join(os.environ.get("LOCALAPPDATA", ""), "fmbPilot"))
+
+
 def registrar_desinstalador(destino):
-    """Agrega FormsPilot a «Aplicaciones instaladas» de Windows, solo para el usuario actual."""
+    """Agrega fmbPilot a «Aplicaciones instaladas» de Windows, solo para el usuario actual."""
     import winreg
     valores = {
-        "DisplayName": "FormsPilot",
+        "DisplayName": "fmbPilot",
         "DisplayVersion": __version__,
         "Publisher": "rmatamoros",
         "InstallLocation": str(destino),
         "DisplayIcon": str(destino / "formstool.exe"),
         "UninstallString": f'cmd.exe /c ""{destino / "desinstalar.bat"}""',
-        "URLInfoAbout": "https://github.com/rmatamoros/FormsPilot",
+        "URLInfoAbout": "https://github.com/rmatamoros/fmbPilot",
     }
     with winreg.CreateKey(winreg.HKEY_CURRENT_USER, CLAVE_DESINSTALAR) as clave:
         for nombre, valor in valores.items():
             winreg.SetValueEx(clave, nombre, 0, winreg.REG_SZ, valor)
         for nombre in ("NoModify", "NoRepair"):
             winreg.SetValueEx(clave, nombre, 0, winreg.REG_DWORD, 1)
+    # Al actualizar una instalación de FormsPilot se quita su entrada; si está en otra carpeta, se conserva.
+    anterior = carpeta_registrada(CLAVE_ANTERIOR)
+    if anterior and os.path.normcase(anterior) == os.path.normcase(str(destino)):
+        winreg.DeleteKey(winreg.HKEY_CURRENT_USER, CLAVE_ANTERIOR)
 
 
 def instalar_en(jdk, oracle_home, destino, informar):
@@ -109,7 +133,7 @@ def instalar_en(jdk, oracle_home, destino, informar):
     entorno["PATH"] = str(oracle_home / "bin") + os.pathsep + str(jdk / "bin") + os.pathsep + entorno.get("PATH", "")
 
     informar(f"Descargando de GitHub las fuentes de la versión {__version__}...")
-    with tempfile.TemporaryDirectory(prefix="formspilot-") as temporal:
+    with tempfile.TemporaryDirectory(prefix="fmbpilot-") as temporal:
         temp = Path(temporal)
         archive = descargar_fuentes(temp)
         source_root = extraer_fuentes(archive, temp / "extraido")
@@ -153,7 +177,7 @@ def instalar_en(jdk, oracle_home, destino, informar):
 class InstaladorGrafico:
     def __init__(self):
         self.root = Tk()
-        self.root.title(f"Instalar FormsPilot {__version__}")
+        self.root.title(f"Instalar fmbPilot {__version__}")
         self.root.resizable(False, False)
         self.mensajes = queue.Queue()
         self.registro = []
@@ -166,7 +190,7 @@ class InstaladorGrafico:
         campos = (
             ("Carpeta del JDK:", "jdk", str(instalar.buscar_jdk() or r"C:\Program Files\Java")),
             ("Oracle Home de Forms:", "oracle", os.environ.get("ORACLE_HOME", r"C:\Oracle\Middleware\Oracle_Home")),
-            ("Carpeta de instalación:", "destino", os.path.join(os.environ.get("LOCALAPPDATA", ""), "FormsPilot")),
+            ("Carpeta de instalación:", "destino", carpeta_por_defecto()),
         )
         self.rutas = {}
         for fila, (etiqueta, nombre, defecto) in enumerate(campos):
@@ -177,7 +201,7 @@ class InstaladorGrafico:
             Button(contenedor, text="Examinar...", command=lambda e=entrada: self._examinar(e)).grid(
                 row=fila, column=2)
             self.rutas[nombre] = entrada
-        self.estado = Label(contenedor, text="Se descargarán las fuentes desde GitHub. FormsPilot se agregará a "
+        self.estado = Label(contenedor, text="Se descargarán las fuentes desde GitHub. fmbPilot se agregará a "
                                              "Aplicaciones instaladas de Windows.")
         self.estado.grid(row=3, column=0, columnspan=3, sticky="w", pady=(12, 4))
         self.progreso = Progressbar(contenedor, mode="indeterminate", length=480)
@@ -203,7 +227,7 @@ class InstaladorGrafico:
         archivos_existentes = [destino / nombre for nombre in (JAR_NAME, "formstool.exe", "FORMS_JAVA.txt",
                                                              "FORMS_HOME.txt")]
         if any(p.exists() for p in archivos_existentes) and not messagebox.askyesno(
-                "Reemplazar instalación", f"Se reemplazarán los archivos de FormsPilot en:\n{destino}\n¿Continuar?"):
+                "Reemplazar instalación", f"Se reemplazarán los archivos de fmbPilot en:\n{destino}\n¿Continuar?"):
             return
         self.boton.state(["disabled"])
         self.progreso.start(10)
@@ -232,7 +256,7 @@ class InstaladorGrafico:
                     self.progreso.stop()
                     self.boton.state(["!disabled"])
                     if tipo == "ok":
-                        messagebox.showinfo("FormsPilot instalado", f"Instalación completada en:\n{texto}\n\n"
+                        messagebox.showinfo("fmbPilot instalado", f"Instalación completada en:\n{texto}\n\n"
                                             "Ejecute formstool.exe desde una consola.")
                     else:
                         detalle = "\n".join(self.registro[-12:])

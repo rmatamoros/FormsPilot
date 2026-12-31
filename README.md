@@ -1,4 +1,6 @@
-# FormsPilot
+# fmbPilot
+
+**Herramientas para Oracle Forms (`.fmb` y `.pll`).** Hasta la versión 1.1.0 se llamó FormsPilot.
 
 > **English:** command-line tools to work with Oracle Forms modules without opening Forms
 > Builder: extract PL/SQL to text files, read and edit program units, triggers and alerts,
@@ -21,11 +23,11 @@ extraer, formatear y comparar.
 ## Instalar
 
 Este repositorio **no incluye software de Oracle**. El instalador lo toma de sus propias
-instalaciones; no descarga bibliotecas de Oracle. Descargue `FormsPilotInstaller.exe` de la última
+instalaciones; no descarga bibliotecas de Oracle. Descargue `fmbPilotInstaller.exe` de la última
 versión publicada en GitHub y ejecútelo:
 
 ```bat
-FormsPilotInstaller.exe
+fmbPilotInstaller.exe
 ```
 
 La interfaz solicita las carpetas del JDK, Oracle Home de Forms y destino. El instalador descarga
@@ -37,13 +39,16 @@ compatible con Forms y una instalación local de Oracle Forms. No hace falta agr
 `FORMS_HOME.txt` junto al ejecutable. Si ejecuta el JAR directamente con `java -jar`, la carpeta
 `bin` de Forms sí debe estar en el `PATH`.
 
+Para actualizar una instalación de FormsPilot, indique su misma carpeta: el instalador reemplaza los
+archivos y la entrada anterior de Windows.
+
 Para desinstalar, use **Aplicaciones instaladas** de Windows o ejecute `desinstalar.bat` en la carpeta
 de instalación. Solo borra los archivos que copió el instalador.
 
 Para publicar una versión, actualice `__version__` en `python/formstool/__init__.py` y use el tag
-correspondiente, por ejemplo `v1.1.0`; si no coinciden, el workflow falla.
+correspondiente, por ejemplo `v1.2.0`; si no coinciden, el workflow falla.
 El instalador se construye y adjunta automáticamente al publicar una versión. Después de
-publicarla, espere a que termine el workflow de Windows para que aparezca `FormsPilotInstaller.exe`
+publicarla, espere a que termine el workflow de Windows para que aparezca `fmbPilotInstaller.exe`
 entre sus assets. Publíquela como versión normal: el workflow no procesa las preliminares
 (*prerelease*). Para ensayar antes, ejecute el workflow a mano desde Actions: prueba, construye y
 deja el instalador como artefacto, sin publicarlo.
@@ -64,8 +69,8 @@ instalar.bat --si
 Estos comandos requieren Python 3.8 o superior. El ejecutable instalado usa el JDK elegido durante
 la instalación. WinMerge sigue siendo necesario para `formstool comparar`; WinSCP, para `deploy`.
 
-Con Claude Code, abra esta carpeta y pida "ayúdame a instalar FormsPilot": el skill
-[instalar-formspilot](.claude/skills/instalar-formspilot/SKILL.md) guía el proceso y ayuda a
+Con Claude Code, abra esta carpeta y pida "ayúdame a instalar fmbPilot": el skill
+[instalar-fmbpilot](.claude/skills/instalar-fmbpilot/SKILL.md) guía el proceso y ayuda a
 resolver errores al instalar desde el repositorio.
 
 No publique la carpeta `dist/`: contiene los jars de Oracle.
@@ -87,7 +92,7 @@ alertas modifican el módulo. Trabaje sobre archivos con respaldo o control de v
 extracción borra y vuelve a crear una carpeta con el nombre de cada módulo.
 
 Con Claude Code también puede pedir estas tareas en sus palabras, por ejemplo "cambia este trigger" o
-"compara DEV y PROD": el skill [usar-formspilot](.claude/skills/usar-formspilot/SKILL.md) indica qué
+"compara DEV y PROD": el skill [usar-fmbpilot](.claude/skills/usar-fmbpilot/SKILL.md) indica qué
 comando usar y qué confirmar antes de modificar o desplegar.
 
 ## Documentación

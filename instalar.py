@@ -1,4 +1,4 @@
-"""Instalador guiado de FormsPilot: busca el JDK y los jars de Oracle, compila y verifica.
+"""Instalador guiado de fmbPilot: busca el JDK y los jars de Oracle, compila y verifica.
 
   python instalar.py         paso a paso; Enter acepta lo que se encontró
   python instalar.py --si    no pregunta; usa lo que encuentre (sirve para recompilar)
