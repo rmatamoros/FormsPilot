@@ -100,7 +100,7 @@ def parser():
     c.add_argument("--sin-winmerge", action="store_true", help="no abre WinMerge")
     c.set_defaults(func=cmd_comparar)
 
-    e = sub.add_parser("extraer", help="extrae todos los .fmb/.pll de cada carpeta con el jar (varias carpetas, en paralelo)")
+    e = sub.add_parser("extraer", help="extrae todos los .fmb, .pll, .mmb y .olb de cada carpeta con el jar (varias carpetas, en paralelo)")
     e.add_argument("carpetas", nargs="+")
     e.set_defaults(func=cmd_extraer)
 

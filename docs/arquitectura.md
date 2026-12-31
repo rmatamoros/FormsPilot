@@ -3,7 +3,7 @@
 Para quien quiera entender o modificar el código. El uso está en [comandos.md](comandos.md).
 
 ```
-formstool (Python)  ──►  OracleFormsPLSQLExtractor.jar  ──►  JDAPI   ──►  .fmb / .pll
+formstool (Python)  ──►  OracleFormsPLSQLExtractor.jar  ──►  JDAPI   ──►  .fmb / .pll / .mmb / .olb
    formatea, compara             │
                                  ├──►  frmcmp              regenera los .pll
                                  └──►  WinSCP  ──►  servidor Linux (deploy)
@@ -18,6 +18,7 @@ eso todo acceso a un módulo pasa por el jar y Python se ocupa del flujo.
 |-------|-----------------|
 | `OracleFormsPLSQLExtractor` | Punto de entrada. Con argumentos llama a `ProgramUnitTool`; sin ellos, extrae la carpeta actual |
 | `ProgramUnitTool` | Comandos sobre program units, triggers, alertas y propiedades; compilación y guardado |
+| `ModuleCode` | Reúne el código de menús `.mmb` y librerías de objetos `.olb`, que solo se leen |
 | `DeployTool` | Comando `deploy`: arma la orden remota y la ejecuta con WinSCP |
 | `SQLFormatter` | Normalización canónica del PL/SQL extraído; el formateo avanzado se hace en Python |
 | `XmlExporter` | Exporta el módulo completo a XML; Forms2XML no admite `.pll` |
@@ -44,6 +45,9 @@ eso todo acceso a un módulo pasa por el jar y Python se ocupa del flujo.
 - **Hay dos formateadores.** El de Java da un formato estable a la extracción. El de Python
   uniforma además los identificadores entre las dos carpetas comparadas, y copia el archivo sin
   cambios si el resultado no conserva los mismos tokens.
+- **En un `.olb` se entra en los grupos de objetos.** Un grupo solo tiene referencias; el objeto real, con
+  la mayor parte del código, no aparece en ningún otro lugar de la librería. En una forma no hace falta,
+  porque ese objeto ya se recorre por su cuenta.
 - **JDAPI se apaga una sola vez**, al terminar. Apagarlo entre módulos puede hacer fallar la
   siguiente apertura o tumbar la JVM.
 - **Las órdenes remotas de `deploy` solo aceptan caracteres seguros** en archivos y carpetas,

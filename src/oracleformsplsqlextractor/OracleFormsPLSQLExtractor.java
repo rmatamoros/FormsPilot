@@ -111,10 +111,15 @@ private static final Logger LOG = Logger.getLogger(OracleFormsPLSQLExtractor.cla
             File[] fmbFiles = curDir.listFiles((dir, name) -> name.toLowerCase().endsWith(".fmb"));
             File[] pllFiles = curDir.listFiles((dir, name) -> name.toLowerCase().endsWith(".pll"));
 
+            File[] mmbFiles = curDir.listFiles((dir, name) -> name.toLowerCase().endsWith(".mmb"));
+            File[] olbFiles = curDir.listFiles((dir, name) -> name.toLowerCase().endsWith(".olb"));
+
             boolean hayArchivos = (fmbFiles != null && fmbFiles.length > 0)
-                                || (pllFiles != null && pllFiles.length > 0);
+                                || (pllFiles != null && pllFiles.length > 0)
+                                || (mmbFiles != null && mmbFiles.length > 0)
+                                || (olbFiles != null && olbFiles.length > 0);
             if (!hayArchivos) {
-                LOG.info("No se encontraron archivos .fmb ni .pll en: " + current);
+                LOG.info("No se encontraron archivos .fmb, .pll, .mmb ni .olb en: " + current);
                 return;
             }
 
@@ -127,6 +132,18 @@ private static final Logger LOG = Logger.getLogger(OracleFormsPLSQLExtractor.cla
             if (pllFiles != null) {
                 for (File pll : pllFiles) {
                     procesarLibreria(pll);
+                }
+            }
+
+            if (mmbFiles != null) {
+                for (File mmb : mmbFiles) {
+                    procesarSoloLectura(mmb);
+                }
+            }
+
+            if (olbFiles != null) {
+                for (File olb : olbFiles) {
+                    procesarSoloLectura(olb);
                 }
             }
 
@@ -274,6 +291,53 @@ private static final Logger LOG = Logger.getLogger(OracleFormsPLSQLExtractor.cla
                 }
             }
             // Jdapi.shutdown() se ejecuta una sola vez al final del main
+        }
+    }
+
+    /**
+     * Extrae un menú .mmb o una librería de objetos .olb. La carpeta lleva el tipo (menu.mmb → menu_mmb)
+     * porque suele haber una forma o librería con el mismo nombre, y la carpeta se borra antes de extraer.
+     */
+    private static void procesarSoloLectura(File archivo) {
+        JdapiModule modulo = null;
+        String nombre = archivo.getName();
+        try {
+            LOG.info(() -> "Abriendo módulo: " + nombre);
+            boolean esMenu = nombre.toLowerCase(Locale.ROOT).endsWith(".mmb");
+            modulo = esMenu ? MenuModule.open(archivo.getPath()) : ObjectLibrary.open(archivo.getPath());
+
+            String nombreFisico = nombre.substring(0, nombre.lastIndexOf('.'));
+            Path carpeta = archivo.toPath().resolveSibling(nombreFisico + (esMenu ? "_mmb" : "_olb"));
+            LOG.info(() -> "Preparando carpeta destino: " + carpeta);
+            FileHelper.clearFolderIfExists(carpeta);
+            Files.createDirectories(carpeta);
+
+            List<ModuleCode.Pieza> piezas = esMenu
+                    ? ModuleCode.deMenu((MenuModule) modulo) : ModuleCode.deLibreria((ObjectLibrary) modulo);
+            List<String> nombres = ModuleCode.nombresDeArchivo(piezas);
+            for (int i = 0; i < piezas.size(); i++) {
+                writePlsql(carpeta.resolve(nombres.get(i) + ".sql"), piezas.get(i).texto);
+            }
+
+            Path xml = carpeta.resolve(nombreFisico + ".xml");
+            exportJdapiObjectProperties(modulo, carpeta.resolve(modulo.getName() + (esMenu ? ".mmbprops" : ".olbprops")));
+            if (esMenu) {
+                ChildObjects.exportarPropiedades(modulo, carpeta);
+                XmlExporter.exportMenu((MenuModule) modulo, nombre, xml);
+            } else {
+                ChildObjects.exportarLibreria((ObjectLibrary) modulo, carpeta);
+                XmlExporter.exportObjectLibrary((ObjectLibrary) modulo, nombre, xml);
+            }
+        } catch (Exception ex) {
+            registrarError("Error procesando " + nombre, ex);
+        } finally {
+            if (modulo != null) {
+                try {
+                    modulo.destroy();
+                } catch (Exception e) {
+                    LOG.log(Level.WARNING, "Error liberando " + nombre, e);
+                }
+            }
         }
     }
 

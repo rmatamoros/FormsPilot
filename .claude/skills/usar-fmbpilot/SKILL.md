@@ -74,6 +74,11 @@ valor propio: muestre antes a la persona el valor actual. Si avisa que no quedó
 pregunte antes si el cambio va en el objeto original. Otros objetos, como LOV o record groups, solo se
 pueden leer con `extraer`.
 
+### Menús y librerías de objetos
+
+Los `.mmb` y `.olb` solo se leen, con `list`, `read` y `extraer`. En `read` use el nombre completo que muestra
+`list` (`PRINCIPAL.SALIR`, `GRUPO.OBJETO`). Para modificarlos hace falta Forms Builder: dígalo.
+
 ### Conexión al compilar
 
 Sin `FORMS_USERID`, los comandos que compilan piden usuario y clave. Si usted ejecuta el comando no hay
@@ -82,8 +87,8 @@ Si la cancela, se compila sin conexión y falla el código que use tablas o paqu
 
 ## Extraer y comparar
 
-- `extraer` procesa todos los `.fmb` y `.pll` de la carpeta y **borra** la carpeta que se llama igual que
-  cada módulo (`forma.fmb` → `forma\`). Revise antes si existen y qué contienen. Ante la duda, copie los
+- `extraer` procesa todos los `.fmb`, `.pll`, `.mmb` y `.olb` de la carpeta y **borra** la carpeta de cada
+  módulo (`forma.fmb` → `forma\`, `menu.mmb` → `menu_mmb\`, `clases.olb` → `clases_olb\`). Revise antes si existen y qué contienen. Ante la duda, copie los
   módulos a una carpeta nueva y extraiga ahí.
 - `comparar` espera los módulos en `DEV` y `PROD` dentro de `C:\temp\PLSQL_BLOCK_TEXT`; se cambia con
   otros nombres o con `--base`. También borra y recrea `<carpeta>_FMT`.

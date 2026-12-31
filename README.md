@@ -13,6 +13,7 @@ Herramientas de línea de comandos para trabajar con módulos de Oracle Forms (`
 sin abrir Forms Builder.
 
 - **Extraer** el PL/SQL de todos los módulos de una carpeta a archivos de texto.
+- **Leer** también menús (`.mmb`) y librerías de objetos (`.olb`), sin modificarlos.
 - **Leer y modificar** program units, triggers, alertas y propiedades de bloques, items, ventanas y
   canvas desde la consola.
 - **Comparar** dos versiones (por ejemplo DEV y PROD) con un formato uniforme, en WinMerge.
@@ -90,7 +91,7 @@ No publique la carpeta `dist/`: contiene los jars de Oracle.
 
 ## Uso
 
-Sin argumentos extrae todos los `.fmb` y `.pll` de la carpeta actual. Con argumentos trabaja
+Sin argumentos extrae todos los `.fmb`, `.pll`, `.mmb` y `.olb` de la carpeta actual. Con argumentos trabaja
 sobre un módulo:
 
 ```

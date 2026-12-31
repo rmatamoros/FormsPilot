@@ -62,6 +62,12 @@ class JarTest(unittest.TestCase):
             ["java", "-Djavax.accessibility.assistive_technologies=", "-jar", "forms.jar"],
         )
 
+    def test_modulos_incluye_menus_y_librerias_de_objetos(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            for nombre in ("a.fmb", "b.pll", "c.MMB", "d.olb", "e.fmx", "f.txt"):
+                Path(temp_dir, nombre).touch()
+            self.assertEqual(jar._modulos(temp_dir)[1], ["a.fmb", "b.pll", "c.MMB", "d.olb"])
+
 
 if __name__ == "__main__":
     unittest.main()

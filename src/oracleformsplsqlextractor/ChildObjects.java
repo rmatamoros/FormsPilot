@@ -9,6 +9,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.logging.Level;
@@ -20,6 +21,9 @@ import oracle.forms.jdapi.JdapiMetadata;
 import oracle.forms.jdapi.JdapiModule;
 import oracle.forms.jdapi.JdapiObject;
 import oracle.forms.jdapi.MenuItem;
+import oracle.forms.jdapi.ObjectGroupChild;
+import oracle.forms.jdapi.ObjectLibrary;
+import oracle.forms.jdapi.ObjectLibraryTab;
 import oracle.forms.jdapi.Trigger;
 
 /**
@@ -62,7 +66,11 @@ final class ChildObjects {
         return obj.getClass().getSimpleName();
     }
 
-    /** Hijos directos agrupados por clase, en el orden de JDAPI. */
+    /**
+     * Hijos directos agrupados por clase, en el orden de JDAPI. Un grupo de objetos solo contiene
+     * referencias; en una librería de objetos (.olb) se devuelve el objeto real de cada una, que no
+     * aparece en ningún otro lugar del módulo. En una forma, ese objeto ya se recorre por su cuenta.
+     */
     static Map<String, List<JdapiObject>> hijosPorClase(JdapiObject padre) {
         Map<String, List<JdapiObject>> grupos = new LinkedHashMap<>();
         for (JdapiMetaProperty meta : metadatos(padre.getClass())) {
@@ -72,7 +80,7 @@ final class ChildObjects {
                 while (it != null && it.hasNext()) {
                     Object hijo = it.next();
                     if (hijo instanceof JdapiObject) {
-                        hijos.add((JdapiObject) hijo);
+                        hijos.add(objetoReal((JdapiObject) hijo));
                     }
                 }
             } catch (RuntimeException ex) {
@@ -89,6 +97,16 @@ final class ChildObjects {
             }
         }
         return grupos;
+    }
+
+    private static JdapiObject objetoReal(JdapiObject hijo) {
+        if (hijo instanceof ObjectGroupChild && hijo.getModule() instanceof ObjectLibrary) {
+            JdapiObject real = ((ObjectGroupChild) hijo).getObjectGroupChildRealObject();
+            if (real != null) {
+                return real;
+            }
+        }
+        return hijo;
     }
 
     private static List<JdapiMetaProperty> metadatos(Class<?> clase) {
@@ -111,6 +129,51 @@ final class ChildObjects {
     /** Escribe en la carpeta los hijos, de cualquier nivel, que la extracción principal no escribe. */
     static void exportar(JdapiModule modulo, Path carpeta) throws IOException {
         exportarHijos(modulo, modulo.getName(), carpeta, 0);
+    }
+
+    /** Escribe las propiedades de los hijos de un menú .mmb, sin el código. */
+    static void exportarPropiedades(JdapiModule modulo, Path carpeta) throws IOException {
+        for (Map.Entry<String, List<JdapiObject>> grupo : hijosPorClase(modulo).entrySet()) {
+            StringBuilder sb = new StringBuilder();
+            for (JdapiObject hijo : grupo.getValue()) {
+                agregar(hijo, nombre(hijo), nombre(hijo), null, sb, 1);
+            }
+            FileHelper.writeStringToFile(carpeta.resolve(
+                    archivo(modulo.getName() + "." + clase(modulo) + "." + grupo.getKey() + ".props")), sb.toString());
+        }
+    }
+
+    /**
+     * Escribe las propiedades de los objetos de una librería .olb, con un archivo por objeto, y qué objetos
+     * tiene cada pestaña. El código lo escribe quien llama, con ModuleCode.
+     */
+    static void exportarLibreria(ObjectLibrary libreria, Path carpeta) throws IOException {
+        Set<String> usados = new HashSet<>();
+        for (JdapiIterator it = libreria.getObjectLibraryObjects(); it != null && it.hasNext();) {
+            JdapiObject obj = (JdapiObject) it.next();
+            StringBuilder sb = new StringBuilder();
+            agregar(obj, nombre(obj), nombre(obj), null, sb, 0);
+            String base = archivo(nombre(obj) + "." + clase(obj));
+            String candidato = base;
+            for (int n = 2; !usados.add(candidato.toLowerCase(Locale.ROOT)); n++) {
+                candidato = base + "_" + n;
+            }
+            FileHelper.writeStringToFile(carpeta.resolve(candidato + ".props"), sb.toString());
+        }
+
+        String nl = System.lineSeparator();
+        StringBuilder pestanas = new StringBuilder();
+        for (JdapiIterator it = libreria.getObjectLibraryTabs(); it != null && it.hasNext();) {
+            ObjectLibraryTab pestana = (ObjectLibraryTab) it.next();
+            pestanas.append("[").append(nombre(pestana)).append("]").append(nl)
+                    .append(PropertyReader.readPropertiesToString(pestana)).append(nl);
+            for (JdapiIterator objetos = pestana.getTabObjects(); objetos != null && objetos.hasNext();) {
+                JdapiObject obj = (JdapiObject) objetos.next();
+                pestanas.append("  ").append(clase(obj)).append(" ").append(nombre(obj)).append(nl);
+            }
+        }
+        FileHelper.writeStringToFile(
+                carpeta.resolve(archivo(libreria.getName() + ".ObjectLibrary.ObjectLibraryTab.props")), pestanas.toString());
     }
 
     private static void exportarHijos(JdapiObject padre, String ruta, Path carpeta, int nivel) throws IOException {
@@ -143,7 +206,10 @@ final class ChildObjects {
         return nivel == 0 ? nombre(hijo) : ruta + "-" + nombre(hijo);
     }
 
-    /** Agrega las propiedades del objeto y, debajo, las de sus propios hijos; su código va a archivos .sql. */
+    /**
+     * Agrega las propiedades del objeto y, debajo, las de sus propios hijos; su código va a archivos .sql.
+     * Con carpeta null no escribe el código.
+     */
     private static void agregar(JdapiObject obj, String titulo, String ruta, Path carpeta, StringBuilder sb, int nivel)
             throws IOException {
         String nl = System.lineSeparator();
@@ -155,7 +221,9 @@ final class ChildObjects {
         }
         for (Map.Entry<String, List<JdapiObject>> grupo : hijosPorClase(obj).entrySet()) {
             for (JdapiObject hijo : grupo.getValue()) {
-                exportarCodigo(obj, hijo, ruta, carpeta);
+                if (carpeta != null) {
+                    exportarCodigo(obj, hijo, ruta, carpeta);
+                }
                 agregar(hijo, titulo + " / " + grupo.getKey() + " " + nombre(hijo), rutaHijo(ruta, hijo, nivel),
                         carpeta, sb, nivel + 1);
             }
@@ -188,7 +256,7 @@ final class ChildObjects {
     }
 
     /** Cambia los caracteres que Windows no admite en un nombre de archivo. */
-    private static String archivo(String nombre) {
+    static String archivo(String nombre) {
         return nombre.replaceAll("[\\\\/:*?\"<>|\\x00-\\x1f]", "_");
     }
 }

@@ -71,18 +71,21 @@ def run(args, cwd=None):
     return subprocess.call(cmd, cwd=cwd, env=java_env())
 
 
+EXTENSIONES = (".fmb", ".pll", ".mmb", ".olb")
+
+
 def _modulos(folder):
     folder = Path(folder)
     if not folder.is_dir():
         raise JarError(f"No existe la carpeta: {folder}")
-    modulos = sorted(p.name for p in folder.iterdir() if p.suffix.lower() in (".fmb", ".pll"))
+    modulos = sorted(p.name for p in folder.iterdir() if p.suffix.lower() in EXTENSIONES)
     if not modulos:
-        raise JarError(f"No hay .fmb ni .pll en {folder}")
+        raise JarError(f"No hay .fmb, .pll, .mmb ni .olb en {folder}")
     return folder, modulos
 
 
 def extract(folder):
-    """Extracción completa: el jar sin argumentos procesa todos los .fmb y .pll de la carpeta."""
+    """Extracción completa: el jar sin argumentos procesa todos los módulos de la carpeta."""
     folder, modulos = _modulos(folder)
     print(f"Extrayendo {folder}: {', '.join(modulos)}", flush=True)
     return run([], cwd=str(folder))
