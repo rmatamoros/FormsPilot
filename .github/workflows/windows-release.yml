@@ -34,10 +34,8 @@ jobs:
         run: pyinstaller --clean --onefile --windowed --name FormsPilotInstaller --paths . --add-binary "dist/formstool.exe;." instalar_gui.py
       - uses: actions/upload-artifact@v4
         with:
-          name: windows-executables
-          path: |
-            dist/FormsPilotInstaller.exe
-            dist/formstool.exe
+          name: windows-installer
+          path: dist/FormsPilotInstaller.exe
           if-no-files-found: error
 
   publish:
@@ -49,11 +47,11 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: windows-executables
+          name: windows-installer
           path: dist
       - name: Upload release assets
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
-        run: gh release upload "$RELEASE_TAG" dist/FormsPilotInstaller.exe dist/formstool.exe --clobber
+        run: gh release upload "$RELEASE_TAG" dist/FormsPilotInstaller.exe --clobber
