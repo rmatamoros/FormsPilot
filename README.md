@@ -37,6 +37,11 @@ compatible con Forms y una instalación local de Oracle Forms. No hace falta agr
 `FORMS_HOME.txt` junto al ejecutable. Si ejecuta el JAR directamente con `java -jar`, la carpeta
 `bin` de Forms sí debe estar en el `PATH`.
 
+Para desinstalar, use **Aplicaciones instaladas** de Windows o ejecute `desinstalar.bat` en la carpeta
+de instalación. Solo borra los archivos que copió el instalador.
+
+Para publicar una versión, actualice `__version__` en `python/formstool/__init__.py` y use el tag
+correspondiente, por ejemplo `v1.1.0`; si no coinciden, el workflow falla.
 El instalador se construye y adjunta automáticamente al publicar una versión. Después de
 publicarla, espere a que termine el workflow de Windows para que aparezca `FormsPilotInstaller.exe`
 entre sus assets. Publíquela como versión normal: el workflow no procesa las preliminares
@@ -125,6 +130,12 @@ frmcmp_batch.sh module="$1" module_type=form userid="$FORMS_USERID" batch=yes
 Para los otros dos cambie `module_type` a `library` o `menu`. Al pasar la credencial como
 argumento, otros usuarios del servidor pueden verla con `ps` mientras compila: use una cuenta
 con los permisos mínimos.
+
+## Política de firma de código
+
+Los ejecutables todavía no están firmados; se prepara la solicitud a SignPath Foundation. La
+[política de firma](docs/politica-de-firma.md) indica qué se firmará, quiénes son los responsables, a
+qué se conecta el programa y qué cambia en el equipo.
 
 ## Licencia
 

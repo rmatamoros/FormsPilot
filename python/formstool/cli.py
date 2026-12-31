@@ -14,7 +14,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import jar
+from . import __version__, jar
 from .plsql_format import build_case_map, format_dir
 
 DEFAULT_BASE = r"C:\temp\PLSQL_BLOCK_TEXT"
@@ -23,7 +23,7 @@ WINMERGE_CANDIDATES = [
     r"C:\Program Files (x86)\WinMerge\WinMergeU.exe",
     os.path.expandvars(r"%LOCALAPPDATA%\Programs\WinMerge\WinMergeU.exe"),
 ]
-OWN_COMMANDS = {"comparar", "extraer", "formatear", "-h", "--help", "ayuda"}
+OWN_COMMANDS = {"comparar", "extraer", "formatear", "-h", "--help", "--version", "ayuda"}
 
 
 def winmerge_exe():
@@ -89,6 +89,7 @@ def parser():
         description="Herramienta para Oracle Forms: extrae con OracleFormsPLSQLExtractor.jar, "
                     "formatea el PL/SQL y compara en WinMerge. Cualquier otro comando "
                     "(list, read, write, create, apply, deploy, ...) se pasa al jar.")
+    p.add_argument("--version", action="version", version=f"FormsPilot {__version__}")
     sub = p.add_subparsers(dest="comando", required=True)
 
     c = sub.add_parser("comparar", help="extrae dos carpetas, las formatea y abre WinMerge")
