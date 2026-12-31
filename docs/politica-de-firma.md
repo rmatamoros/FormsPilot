@@ -17,6 +17,9 @@ de Oracle, que fmbPilot no distribuye.
 Cada ejecutable indica el producto (`fmbPilot`) y su versión, que debe coincidir con el tag del
 release.
 
+Mientras tanto, los instaladores posteriores a la versión 1.2.0 llevarán una certificación de
+procedencia de GitHub. [SECURITY.md](../SECURITY.md#comprobar-el-instalador) explica cómo comprobarla.
+
 ## Responsables
 
 | Rol | Responsable |
