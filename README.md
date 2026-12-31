@@ -37,11 +37,11 @@ compatible con Forms y una instalación local de Oracle Forms. No hace falta agr
 `FORMS_HOME.txt` junto al ejecutable. Si ejecuta el JAR directamente con `java -jar`, la carpeta
 `bin` de Forms sí debe estar en el `PATH`.
 
-Los ejecutables se construyen y adjuntan automáticamente al publicar una versión. Después de
+El instalador se construye y adjunta automáticamente al publicar una versión. Después de
 publicarla, espere a que termine el workflow de Windows para que aparezca `FormsPilotInstaller.exe`
 entre sus assets. Publíquela como versión normal: el workflow no procesa las preliminares
 (*prerelease*). Para ensayar antes, ejecute el workflow a mano desde Actions: prueba, construye y
-deja los ejecutables como artefacto, sin publicarlos.
+deja el instalador como artefacto, sin publicarlo.
 
 Desde la carpeta elegida, ejecute comandos con `formstool.exe`, por ejemplo:
 
