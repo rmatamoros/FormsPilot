@@ -1,0 +1,37 @@
+name: Error / Bug
+description: Algo no funciona como debería. You can write in English.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Este issue es público: no incluya módulos, código confidencial, contraseñas ni cadenas de conexión.
+        Las fallas de seguridad se reportan en privado a fmbpilot@gmail.com.
+  - type: input
+    id: version
+    attributes:
+      label: Versión de fmbPilot
+      description: La muestra `formstool.exe --version`.
+      placeholder: 1.2.0
+    validations:
+      required: true
+  - type: input
+    id: entorno
+    attributes:
+      label: Windows, Oracle Forms y JDK
+      placeholder: Windows 11, Forms 12.2.1.4 de 64 bits, JDK 8 de 64 bits
+    validations:
+      required: true
+  - type: textarea
+    id: pasos
+    attributes:
+      label: Comando o pasos
+      description: Qué ejecutó y qué esperaba que ocurriera.
+    validations:
+      required: true
+  - type: textarea
+    id: mensaje
+    attributes:
+      label: Mensaje de error
+      description: Copie la salida, sin datos confidenciales.
+      render: text

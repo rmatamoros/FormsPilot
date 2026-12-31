@@ -1,0 +1,15 @@
+name: Sugerencia / Suggestion
+description: Proponga una mejora. You can write in English.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: necesidad
+    attributes:
+      label: Qué necesita hacer
+      description: Describa la tarea y cómo la resuelve hoy. No incluya código confidencial.
+    validations:
+      required: true
+  - type: textarea
+    id: propuesta
+    attributes:
+      label: Qué propone
